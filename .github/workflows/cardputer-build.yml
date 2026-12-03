@@ -27,6 +27,28 @@ jobs:
       - name: Install Cardputer libraries
         run: arduino-cli lib install M5Cardputer M5Unified M5GFX
 
+      - name: Restore Abyssal Diver sketch
+        run: |
+          base64 -d firmware/AbyssalDiver/AbyssalDiver.ino.gz.b64 | gzip -dc > firmware/AbyssalDiver/AbyssalDiver.ino
+          test -s firmware/AbyssalDiver/AbyssalDiver.ino
+          grep -n "setRotation(optInv ? 3 : 1)" firmware/AbyssalDiver/AbyssalDiver.ino
+
+      - name: Compile Abyssal Diver for Cardputer ADV
+        run: |
+          arduino-cli compile \
+            --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" \
+            --warnings all \
+            --output-dir build/AbyssalDiver \
+            firmware/AbyssalDiver
+
+      - name: Upload Abyssal Diver firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbyssalDiver-Cardputer-ADV
+          path: build/AbyssalDiver/*.bin
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Compile RACE for Cardputer ADV
         run: |
           arduino-cli compile \
@@ -42,7 +64,6 @@ jobs:
           path: build/RACE/*.bin
           if-no-files-found: error
           retention-days: 30
-
 
       - name: Compile Tarot for Cardputer ADV
         run: |
