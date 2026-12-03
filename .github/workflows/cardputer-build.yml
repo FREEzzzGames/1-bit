@@ -75,3 +75,25 @@ jobs:
           path: build/DrumMachine/*.bin
           if-no-files-found: error
           retention-days: 30
+
+      - name: Compile Pocket Kaiju for Cardputer ADV (portrait, 8 MB)
+        run: |
+          arduino-cli compile \
+            --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" \
+            --warnings all \
+            --output-dir build/PocketKaiju \
+            firmware/PocketKaiju
+
+      - name: Verify Pocket Kaiju application image
+        run: |
+          test -s build/PocketKaiju/PocketKaiju.ino.bin
+          file build/PocketKaiju/PocketKaiju.ino.bin
+          sha256sum build/PocketKaiju/PocketKaiju.ino.bin
+
+      - name: Upload Pocket Kaiju firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pocket-Kaiju-Cardputer-ADV-Portrait-8MB
+          path: build/PocketKaiju/*.bin
+          if-no-files-found: error
+          retention-days: 30
