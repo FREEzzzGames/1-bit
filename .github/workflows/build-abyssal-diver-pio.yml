@@ -31,6 +31,14 @@ jobs:
           mkdir -p firmware/AbyssalDiver/src
           base64 -d firmware/AbyssalDiver/AbyssalDiver.ino.gz.b64 | gzip -dc > firmware/AbyssalDiver/src/main.cpp
           test -s firmware/AbyssalDiver/src/main.cpp
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("firmware/AbyssalDiver/src/main.cpp")
+          s = p.read_text()
+          s = s.replace("sq(", "scheduleTone(")
+          p.write_text(s)
+          PY
+          grep -n "void scheduleTone" firmware/AbyssalDiver/src/main.cpp
           grep -n "setRotation(optInv ? 3 : 1)" firmware/AbyssalDiver/src/main.cpp
 
       - name: Compile for Cardputer ADV (ESP32-S3, 8 MB)
