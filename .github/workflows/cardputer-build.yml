@@ -31,6 +31,14 @@ jobs:
         run: |
           base64 -d firmware/AbyssalDiver/AbyssalDiver.ino.gz.b64 | gzip -dc > firmware/AbyssalDiver/AbyssalDiver.ino
           test -s firmware/AbyssalDiver/AbyssalDiver.ino
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("firmware/AbyssalDiver/AbyssalDiver.ino")
+          s = p.read_text()
+          s = s.replace("sq(", "scheduleTone(")
+          p.write_text(s)
+          PY
+          grep -n "void scheduleTone" firmware/AbyssalDiver/AbyssalDiver.ino
           grep -n "setRotation(optInv ? 3 : 1)" firmware/AbyssalDiver/AbyssalDiver.ino
 
       - name: Compile Abyssal Diver for Cardputer ADV
