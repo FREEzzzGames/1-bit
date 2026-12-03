@@ -10,7 +10,7 @@
 //  КЛАВИШИ (главный экран)
 //   1 FEED  2 GAME  3 CLEAN  4 LIGHT  5 MED  6 SHOP  7 ALBUM  8 LINK
 //   SPACE (держать) = гладить     X = отругать (когда капризничает)
-//   I = характеристики   M = микрофон вкл/выкл   C = обнулить наклон
+//   I = характеристики   M = микрофон вкл/выкл   9 = настройки
 //   ENTER = взаимодействие с событием (гость, подарок, редкая птица)
 //   В списках:  ;  вверх   .  вниз   ENTER выбрать   DEL назад
 //   В играх:    ,  влево   /  вправо (или наклон)
@@ -104,7 +104,7 @@ const Item IT[13] = {
 };
 
 // ---------- Экраны и общее состояние ----------
-enum { S_MAIN, S_FEED, S_GAME, S_SHOP, S_ALBUM, S_LINK, S_INFO, S_CATCH, S_RPS, S_RUN, S_DEAD, S_RESULT };
+enum { S_MAIN, S_FEED, S_GAME, S_SHOP, S_ALBUM, S_LINK, S_INFO, S_CATCH, S_RPS, S_RUN, S_DEAD, S_RESULT, S_SETTINGS, S_TIMESET };
 int scr = S_MAIN, listCur = 0;
 uint32_t frame = 0, lastUs = 0;
 bool rtcOk = false; uint32_t bootMs = 0, fallbackBase = 0, curEpoch = 0;
@@ -113,6 +113,11 @@ float acc = 0, saveT = 30;
 float ax = 0, ay = 0, az = 1, tilt = 0, tiltBias = 0;
 bool cur[128], prv[128];
 bool micOn = true;
+bool soundOn = true;
+uint8_t displayBrightness = 180;
+uint16_t editYear = 2026;
+uint8_t editMonth = 1, editDay = 1, editHour = 12, editMinute = 0, editSecond = 0;
+int timeField = 0;
 char bub[24]; float bubT = 0; char toastTxt[32]; float toastT = 0;
 char resT[4][34];
 
@@ -136,9 +141,15 @@ void addPt(float x, float y, float vx, float vy, float life, uint8_t t, uint16_t
 struct Note { uint16_t f, ms; };
 Note nq[12]; int nqh = 0, nqt = 0; uint32_t noteEnd = 0;
 void seq(std::initializer_list<Note> l) {
+  if (!soundOn) return;
   for (auto n : l) { if (nqt - nqh >= 12) break; nq[nqt % 12] = n; nqt++; }
 }
+void applySoundSetting() {
+  M5Cardputer.Speaker.setVolume(soundOn ? 140 : 0);
+  if (!soundOn) { nqh = nqt; noteEnd = millis(); }
+}
 void pumpAudio() {
+  if (!soundOn) { nqh = nqt; return; }
   if (millis() < noteEnd) return;
   if (nqh < nqt) {
     Note n = nq[nqh % 12]; nqh++;
@@ -198,6 +209,45 @@ void initTime() {
   if (M5.Rtc.isEnabled()) { auto d = M5.Rtc.getDateTime(); if (d.date.year >= 2024) rtcOk = true; }
   bootMs = millis();
   fallbackBase = P.lastEpoch ? P.lastEpoch : 12 * 3600;
+}
+int daysInMonth(int year, int month) {
+  static const uint8_t md[] = {31,28,31,30,31,30,31,31,30,31,30,31};
+  if (month == 2 && ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0)) return 29;
+  return md[constrain(month, 1, 12) - 1];
+}
+void beginTimeEdit() {
+  uint32_t e = epochNow(); time_t stamp = (time_t)e; struct tm t = {};
+  if (e >= 1704067200UL) localtime_r(&stamp, &t);
+  else { t.tm_year = 126; t.tm_mon = 0; t.tm_mday = 1; t.tm_hour = 12; }
+  editYear = constrain(t.tm_year + 1900, 2024, 2099);
+  editMonth = constrain(t.tm_mon + 1, 1, 12);
+  editDay = constrain(t.tm_mday, 1, daysInMonth(editYear, editMonth));
+  editHour = constrain(t.tm_hour, 0, 23); editMinute = constrain(t.tm_min, 0, 59); editSecond = constrain(t.tm_sec, 0, 59);
+  timeField = 0; scr = S_TIMESET;
+}
+void adjustTimeField(int delta) {
+  switch (timeField) {
+    case 0: editDay = (editDay - 1 + delta + daysInMonth(editYear, editMonth)) % daysInMonth(editYear, editMonth) + 1; break;
+    case 1: editMonth = (editMonth - 1 + delta + 12) % 12 + 1; editDay = min((int)editDay, daysInMonth(editYear, editMonth)); break;
+    case 2: editYear = constrain((int)editYear + delta, 2024, 2099); editDay = min((int)editDay, daysInMonth(editYear, editMonth)); break;
+    case 3: editHour = (editHour + 24 + delta) % 24; break;
+    case 4: editMinute = (editMinute + 60 + delta) % 60; break;
+    case 5: editSecond = (editSecond + 60 + delta) % 60; break;
+  }
+}
+void saveManualTime() {
+  struct tm t = {}; t.tm_year = editYear - 1900; t.tm_mon = editMonth - 1; t.tm_mday = editDay;
+  t.tm_hour = editHour; t.tm_min = editMinute; t.tm_sec = editSecond; t.tm_isdst = -1;
+  time_t stamp = mktime(&t);
+  if (stamp <= 0) { toast("INVALID DATE"); return; }
+  m5::rtc_datetime_t d = {};
+  d.date.year = editYear; d.date.month = editMonth; d.date.date = editDay; d.date.weekDay = t.tm_wday;
+  d.time.hours = editHour; d.time.minutes = editMinute; d.time.seconds = editSecond;
+  if (M5.Rtc.isEnabled()) { M5.Rtc.setDateTime(d); rtcOk = true; }
+  else { rtcOk = false; fallbackBase = (uint32_t)stamp; bootMs = millis(); }
+  curEpoch = epochNow(); curNight = ((curEpoch / 3600) % 24 >= 22) || ((curEpoch / 3600) % 24 < 7);
+  P.lastEpoch = curEpoch; prefs.putBytes("pet", &P, sizeof(P));
+  scr = S_SETTINGS; listCur = 0;
 }
 
 // ---------- Сохранение / новая игра ----------
@@ -513,7 +563,7 @@ void listenMic(float dt) {
   static int16_t buf[256];
   M5.Speaker.end(); M5.Mic.begin();
   if (M5.Mic.record(buf, 256, 16000)) { uint32_t t = millis(); while (M5.Mic.isRecording() && millis() - t < 80) delay(1); }
-  M5.Mic.end(); M5.Speaker.begin(); M5.Speaker.setVolume(140);
+  M5.Mic.end(); M5.Speaker.begin(); M5.Speaker.setVolume(soundOn ? 140 : 0);
   long sum = 0; for (int i = 0; i < 256; i++) sum += buf[i];
   int mean = sum / 256; long sq = 0; int zc = 0, prev = buf[0] - mean;
   for (int i = 0; i < 256; i++) { int v = buf[i] - mean; sq += (long)v * v; if ((v > 0) != (prev > 0)) zc++; prev = v; }
@@ -667,7 +717,7 @@ void drawMain() {
     int w = strlen(bub) * 6 + 8, bxx = constrain((int)mx - w / 2, 2, SW - w - 2);
     canvas.fillRoundRect(bxx, 34, w, 14, 4, 0xFFFF); canvas.setTextColor(cBlack); canvas.drawString(bub, bxx + 4, 38);
   }
-  if (!rtcOk && ((frame >> 5) & 1)) { canvas.setTextColor(cRed); canvas.drawString("SET TIME: 8>SYNC", 4, 50); }
+  if ((frame >> 5) & 1) { canvas.setTextColor(rtcOk ? cGray : cRed); canvas.drawString(rtcOk ? "9 SETTINGS" : "TIME NOT SET - 9", 4, 50); }
   drawHud();
 }
 
@@ -690,9 +740,10 @@ void updateMain(float dt) {
     if (sulk > 0) sulk = fmaxf(0, sulk - 3 * dt); else P.mood = fminf(100, P.mood + 6 * dt);
     petT -= dt; purrT -= dt;
     if (petT <= 0) { petT = 0.45f; addPt(mx + random(20) - 10, GROUND - 40, 0, -18, 1.2f, 0, cRed); }
-    if (purrT <= 0) { purrT = 0.16f; M5Cardputer.Speaker.tone(70 + random(30), 140, 1, true); }
+    if (purrT <= 0) { purrT = 0.16f; if (soundOn) M5Cardputer.Speaker.tone(70 + random(30), 140, 1, true); }
   }
   // кнопки
+  if (hit('9')) { scr = S_SETTINGS; listCur = 0; return; }
   if (hit('c')) { calibrate(); toast("TILT ZEROED"); }
   if (hit('m')) { micOn = !micOn; toast(micOn ? "MIC ON" : "MIC OFF"); }
   if (hit('i')) { scr = S_INFO; return; }
@@ -956,6 +1007,7 @@ void screenInfo() {
 }
 
 void screenDead() {
+  if (hit('9')) { scr = S_SETTINGS; listCur = 0; return; }
   canvas.fillScreen(COL(20, 20, 40));
   canvas.fillRoundRect(37, 70, 62, 90, 20, COL(140, 140, 150)); canvas.fillRect(37, 100, 62, 60, COL(140, 140, 150));
   canvas.setTextSize(2); canvas.setTextColor(cBlack); canvas.drawCenterString("R.I.P", SW / 2, 90);
@@ -1054,6 +1106,55 @@ void duel() {
   seq({{iWin ? 1200 : 300, 120}, {iWin ? 1600 : 220, 200}}); savePet();
 }
 
+void screenSettings() {
+  char L[3][28];
+  snprintf(L[0], 28, "MANUAL TIME");
+  snprintf(L[1], 28, "BRIGHTNESS %3d%%", (int)displayBrightness * 100 / 255);
+  snprintf(L[2], 28, "SOUND %s", soundOn ? "ON" : "OFF");
+  navList(3); drawList("SETTINGS", L, 3, "ENTER select  , / adjust");
+  if (listCur == 1) {
+    if (hit(',')) displayBrightness = (displayBrightness > 25) ? displayBrightness - 16 : 10;
+    if (hit('/')) displayBrightness = (displayBrightness < 239) ? displayBrightness + 16 : 255;
+    M5Cardputer.Display.setBrightness(displayBrightness);
+    prefs.putUChar("bright", displayBrightness);
+  }
+  if (hit(13)) {
+    if (listCur == 0) beginTimeEdit();
+    else if (listCur == 2) { soundOn = !soundOn; applySoundSetting(); prefs.putBool("sound", soundOn); }
+  }
+  if (hit(8)) scr = S_MAIN;
+}
+void drawEditField(int x, int y, const char* value, int width, bool selected) {
+  if (selected) canvas.fillRoundRect(x - 2, y - 2, width + 4, 14, 2, COL(65, 65, 125));
+  canvas.setTextColor(selected ? cYel : cWhite); canvas.drawString(value, x, y);
+}
+void screenTimeEdit() {
+  if (hit(';')) timeField = (timeField + 5) % 6;
+  if (hit('.')) timeField = (timeField + 1) % 6;
+  if (hit(',')) adjustTimeField(-1);
+  if (hit('/')) adjustTimeField(1);
+  if (hit(13)) { saveManualTime(); return; }
+  if (hit(8)) { scr = S_SETTINGS; return; }
+  canvas.fillScreen(cBg); canvas.setTextSize(1);
+  canvas.setTextColor(cYel); canvas.drawCenterString("MANUAL CLOCK", SW / 2, 8);
+  canvas.setTextColor(cGray); canvas.drawString("DATE  DD.MM.YYYY", 8, 48);
+  char b[12];
+  snprintf(b, sizeof(b), "%02u", editDay); drawEditField(12, 72, b, 12, timeField == 0);
+  canvas.setTextColor(cGray); canvas.drawString(".", 27, 72);
+  snprintf(b, sizeof(b), "%02u", editMonth); drawEditField(36, 72, b, 12, timeField == 1);
+  canvas.setTextColor(cGray); canvas.drawString(".", 51, 72);
+  snprintf(b, sizeof(b), "%04u", editYear); drawEditField(60, 72, b, 24, timeField == 2);
+  canvas.setTextColor(cGray); canvas.drawString("TIME  HH:MM:SS", 8, 98);
+  snprintf(b, sizeof(b), "%02u", editHour); drawEditField(24, 122, b, 12, timeField == 3);
+  canvas.setTextColor(cGray); canvas.drawString(":", 39, 122);
+  snprintf(b, sizeof(b), "%02u", editMinute); drawEditField(49, 122, b, 12, timeField == 4);
+  canvas.setTextColor(cGray); canvas.drawString(":", 64, 122);
+  snprintf(b, sizeof(b), "%02u", editSecond); drawEditField(74, 122, b, 12, timeField == 5);
+  canvas.setTextColor(cGray); canvas.drawCenterString("; .  SELECT FIELD", SW / 2, 170);
+  canvas.drawCenterString(", /  CHANGE VALUE", SW / 2, 186);
+  canvas.setTextColor(cYel); canvas.drawCenterString("ENTER SAVE", SW / 2, 210);
+  canvas.setTextColor(cGray); canvas.drawCenterString("DEL BACK", SW / 2, 226);
+}
 void screenLink() {
   char L[2][28]; snprintf(L[0], 28, "SYNC TIME (WIFI)"); snprintf(L[1], 28, "DUEL (ESP-NOW)");
   navList(2); drawList("LINK", L, 2, "ENTER go  DEL back");
@@ -1068,10 +1169,13 @@ void setup() {
   auto cfg = M5.config();
   M5Cardputer.begin(cfg, true);
   M5Cardputer.Display.setRotation(ROT);
-  M5Cardputer.Speaker.setVolume(140);
   randomSeed(esp_random());
   canvas.setColorDepth(16); canvas.createSprite(SW, SH); canvas.setTextWrap(false);
   prefs.begin("kaiju", false);
+  displayBrightness = prefs.getUChar("bright", 180);
+  soundOn = prefs.getBool("sound", true);
+  M5Cardputer.Display.setBrightness(displayBrightness);
+  applySoundSetting();
   if (!loadPet()) newGame();
   initTime();
   calibrate();
@@ -1110,6 +1214,8 @@ void loop() {
     case S_ALBUM: screenAlbum(); break;
     case S_LINK: screenLink(); break;
     case S_INFO: screenInfo(); break;
+    case S_SETTINGS: screenSettings(); break;
+    case S_TIMESET: screenTimeEdit(); break;
     case S_CATCH: screenCatch(dt); break;
     case S_RPS: screenRps(dt); break;
     case S_RUN: screenRun(dt); break;
