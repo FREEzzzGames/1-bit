@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include <initializer_list>
 // ============================================================
 //  POCKET KAIJU  -  тамагочи-монстр для M5Stack Cardputer ADV
