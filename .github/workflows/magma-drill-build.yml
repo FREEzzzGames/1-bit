@@ -21,7 +21,9 @@ jobs:
         run: |
           mkdir -p build-src/MagmaDrill
           base64 -d MagmaDrill/source.ino.gz.b64 | gzip -dc > build-src/MagmaDrill/MagmaDrill.ino
-          sed -i 's/^#define ROT[[:space:]]\+0[[:space:]]*$/#define ROT        3        \/\/ Portrait: 135x240, keyboard on the left/' build-src/MagmaDrill/MagmaDrill.ino
+          sed -i -E 's/^#define ROT[[:space:]]+0.*/#define ROT        1        \/\/ Portrait: 135x240, keyboard on the left/' build-src/MagmaDrill/MagmaDrill.ino
+          grep -n '^#define ROT[[:space:]]+1([[:space:]]|$)' build-src/MagmaDrill/MagmaDrill.ino
+          test "$(grep -Ec '^#define ROT[[:space:]]+1([[:space:]]|$)' build-src/MagmaDrill/MagmaDrill.ino)" -eq 1
           grep -n '^#define ROT' build-src/MagmaDrill/MagmaDrill.ino
       - name: Compile Cardputer ADV firmware
         run: |
