@@ -50,14 +50,15 @@ jobs:
           cp "$OUT/firmware.bin" build/AbyssalDiver-Cardputer-ADV-APP.bin
           ESPTOOL="$HOME/.platformio/packages/tool-esptoolpy/esptool.py"
           python "$ESPTOOL" --chip esp32s3 image_info build/AbyssalDiver-Cardputer-ADV-APP.bin
+          BOOT_APP0="$(find "$HOME/.platformio/packages" -type f -name boot_app0.bin | head -n 1)"
+          test -s "$BOOT_APP0"
           python "$ESPTOOL" --chip esp32s3 merge_bin \
-            -o build/AbyssalDiver-Cardputer-ADV-FULL-8MB.bin \
-            --flash_mode dio --flash_freq 80m --flash_size 8MB \
+            --output build/AbyssalDiver-Cardputer-ADV-FULL-8MB.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 8MB --fill-flash-size 8MB \
             0x0 "$OUT/bootloader.bin" \
             0x8000 "$OUT/partitions.bin" \
-            0xe000 "$OUT/boot_app0.bin" \
+            0xe000 "$BOOT_APP0" \
             0x10000 "$OUT/firmware.bin"
-          truncate -s 8388608 build/AbyssalDiver-Cardputer-ADV-FULL-8MB.bin
           file build/*.bin
           sha256sum build/*.bin | tee build/SHA256SUMS.txt
 
