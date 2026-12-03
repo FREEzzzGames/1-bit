@@ -1,0 +1,52 @@
+name: Build Abyssal Diver — PlatformIO Cardputer ADV
+
+on:
+  push:
+    branches:
+      - build/abyssal-diver-cardputer-adv
+    paths:
+      - "firmware/AbyssalDiver/**"
+      - ".github/workflows/build-abyssal-diver-pio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+
+      - name: Restore sketch source
+        run: |
+          mkdir -p firmware/AbyssalDiver/src
+          base64 -d firmware/AbyssalDiver/AbyssalDiver.ino.gz.b64 | gzip -dc > firmware/AbyssalDiver/src/main.cpp
+          test -s firmware/AbyssalDiver/src/main.cpp
+          grep -n "setRotation(optInv ? 3 : 1)" firmware/AbyssalDiver/src/main.cpp
+
+      - name: Compile for Cardputer ADV (ESP32-S3, 8 MB)
+        run: |
+          pio run -d firmware/AbyssalDiver -e cardputer-adv
+          mkdir -p build
+          cp firmware/AbyssalDiver/.pio/build/cardputer-adv/firmware.bin build/AbyssalDiver-Cardputer-ADV.bin
+          file build/AbyssalDiver-Cardputer-ADV.bin
+          sha256sum build/AbyssalDiver-Cardputer-ADV.bin | tee build/SHA256SUMS.txt
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbyssalDiver-Cardputer-ADV-PlatformIO
+          path: |
+            build/AbyssalDiver-Cardputer-ADV.bin
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
