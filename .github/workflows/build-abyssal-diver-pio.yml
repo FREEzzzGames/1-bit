@@ -36,6 +36,7 @@ jobs:
           p = Path("firmware/AbyssalDiver/src/main.cpp")
           s = p.read_text()
           s = s.replace("sq(", "scheduleTone(")
+          s = s.replace("M5Cardputer.Imu", "M5.Imu")
           p.write_text(s)
           PY
           grep -n "void scheduleTone" firmware/AbyssalDiver/src/main.cpp
