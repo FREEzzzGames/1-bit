@@ -1,0 +1,1 @@
+Build guard: require #define ROT 1 before compiling Cardputer ADV portrait firmware.
