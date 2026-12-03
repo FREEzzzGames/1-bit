@@ -1,0 +1,59 @@
+name: Build Abyssal Diver — Cardputer ADV
+
+on:
+  push:
+    branches:
+      - build/abyssal-diver-cardputer-adv
+    paths:
+      - "firmware/AbyssalDiver/**"
+      - ".github/workflows/build-abyssal-diver.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 core and M5Stack libraries
+        run: |
+          arduino-cli config init
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib update-index
+          arduino-cli lib install M5Cardputer
+
+      - name: Restore sketch from compressed source
+        run: |
+          base64 -d firmware/AbyssalDiver/AbyssalDiver.ino.gz.b64 | gzip -dc > firmware/AbyssalDiver/AbyssalDiver.ino
+          test -s firmware/AbyssalDiver/AbyssalDiver.ino
+          grep -n "setRotation(optInv ? 3 : 1)" firmware/AbyssalDiver/AbyssalDiver.ino
+
+      - name: Compile for M5Stack Cardputer ADV (8 MB)
+        run: |
+          FQBN="esp32:esp32:m5stack_cardputer:CDCOnBoot=cdc,USBMode=hwcdc,FlashSize=8M,PartitionScheme=default_8MB"
+          arduino-cli compile --verbose --fqbn "$FQBN" --output-dir build firmware/AbyssalDiver
+          find build -maxdepth 1 -type f -printf "%f %s bytes\n"
+          test -s build/AbyssalDiver.ino.bin
+
+      - name: Verify binary and calculate SHA256
+        run: |
+          file build/*.bin
+          sha256sum build/*.bin | tee build/SHA256SUMS.txt
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbyssalDiver-Cardputer-ADV
+          path: |
+            build/*.bin
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
