@@ -1,0 +1,1 @@
+Cardputer ADV portrait mode: ROT=3; rotate the device so the keyboard is on the left.
