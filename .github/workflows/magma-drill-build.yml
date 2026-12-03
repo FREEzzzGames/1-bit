@@ -1,0 +1,36 @@
+name: Magma Drill Cardputer ADV build
+on:
+  push:
+    branches:
+      - build/magma-drill-cardputer-adv
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install M5Stack board core and libraries
+        run: |
+          arduino-cli config init
+          arduino-cli core update-index --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core install m5stack:esp32 --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli lib install M5Cardputer
+      - name: Restore sketch and set portrait rotation
+        run: |
+          mkdir -p build-src/MagmaDrill
+          base64 -d MagmaDrill/source.ino.gz.b64 | gzip -dc > build-src/MagmaDrill/MagmaDrill.ino
+          sed -i 's/^#define ROT[[:space:]]\+0[[:space:]]*$/#define ROT        1        \/\/ Portrait: 135x240, keyboard on the left/' build-src/MagmaDrill/MagmaDrill.ino
+          grep -n '^#define ROT' build-src/MagmaDrill/MagmaDrill.ino
+      - name: Compile Cardputer ADV firmware
+        run: |
+          arduino-cli compile --fqbn m5stack:esp32:m5stack_cardputer --warnings all --output-dir build build-src/MagmaDrill
+          test -s build/MagmaDrill.ino.bin
+          ls -lh build/MagmaDrill.ino.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MagmaDrill-Cardputer-ADV-BIN
+          path: build/MagmaDrill.ino.bin
+          if-no-files-found: error
+          retention-days: 30
