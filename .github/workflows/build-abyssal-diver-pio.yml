@@ -67,7 +67,7 @@ jobs:
         with:
           name: AbyssalDiver-Cardputer-ADV-PlatformIO
           path: |
-            build/AbyssalDiver-Cardputer-ADV.bin
+            build/*.bin
             build/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
