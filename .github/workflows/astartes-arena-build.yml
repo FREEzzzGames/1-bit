@@ -1,0 +1,78 @@
+name: Astartes Arena Cardputer ADV build
+
+on:
+  push:
+    paths:
+      - "firmware/AstartesArena/**"
+      - ".github/workflows/astartes-arena-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install M5Stack ESP32 platform
+        run: |
+          arduino-cli core update-index --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core install m5stack:esp32 --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+
+      - name: Install Cardputer libraries
+        run: arduino-cli lib install M5Cardputer M5Unified M5GFX
+
+      - name: Compile Astartes Arena for Cardputer ADV (8 MB)
+        run: |
+          arduino-cli compile \
+            --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" \
+            --warnings all \
+            --output-dir build/AstartesArena \
+            firmware/AstartesArena
+
+      - name: Create full 8 MB merged firmware image
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/AstartesArena -maxdepth 1 -name '*.ino.bin' -o -name 'AstartesArena.bin' | head -n 1)"
+          BOOTLOADER="$(find build/AstartesArena -maxdepth 1 -name '*.bootloader.bin' | head -n 1)"
+          PARTITIONS="$(find build/AstartesArena -maxdepth 1 -name '*.partitions.bin' | head -n 1)"
+          BOOT_APP0="$(find "$HOME/.arduino15/packages/esp32" -name 'boot_app0.bin' | head -n 1)"
+          ESPTOOL="$(find "$HOME/.arduino15/packages/esp32/tools/esptool_py" -name 'esptool.py' | sort -V | tail -n 1)"
+          test -n "$APP" && test -s "$APP"
+          test -n "$BOOTLOADER" && test -s "$BOOTLOADER"
+          test -n "$PARTITIONS" && test -s "$PARTITIONS"
+          test -n "$BOOT_APP0" && test -s "$BOOT_APP0"
+          test -n "$ESPTOOL" && test -s "$ESPTOOL"
+          python3 "$ESPTOOL" --chip esp32s3 merge_bin \
+            -o build/AstartesArena/AstartesArena-Cardputer-ADV-8MB.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 8MB \
+            0x0 "$BOOTLOADER" \
+            0x8000 "$PARTITIONS" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$APP"
+          python3 - <<'PY'
+          from pathlib import Path
+          image = Path("build/AstartesArena/AstartesArena-Cardputer-ADV-8MB.bin")
+          data = image.read_bytes()
+          if len(data) > 8 * 1024 * 1024:
+              raise SystemExit(f"Merged image too large: {len(data)} bytes")
+          if len(data) < 8 * 1024 * 1024:
+              image.write_bytes(data + b"\\xff" * (8 * 1024 * 1024 - len(data)))
+          assert image.stat().st_size == 8 * 1024 * 1024
+          print(f"Verified merged firmware: {image.stat().st_size} bytes")
+          PY
+          sha256sum build/AstartesArena/AstartesArena-Cardputer-ADV-8MB.bin
+
+      - name: Upload installable firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstartesArena-Cardputer-ADV-8MB
+          path: build/AstartesArena/AstartesArena-Cardputer-ADV-8MB.bin
+          if-no-files-found: error
+          retention-days: 30
