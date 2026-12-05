@@ -25,7 +25,7 @@ jobs:
           arduino-cli core install m5stack:esp32 --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
 
       - name: Install Cardputer libraries
-        run: arduino-cli lib install M5Cardputer M5Unified M5GFX
+        run: arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
 
       - name: Compile Astartes Arena for Cardputer ADV (8 MB)
         run: |
