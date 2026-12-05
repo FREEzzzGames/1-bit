@@ -35,6 +35,9 @@ jobs:
             --output-dir build/AstartesArena \
             firmware/AstartesArena
 
+      - name: Install esptool
+        run: python3 -m pip install --user esptool
+
       - name: Create full 8 MB merged firmware image
         shell: bash
         run: |
@@ -43,18 +46,15 @@ jobs:
           BOOTLOADER="$(find build/AstartesArena -maxdepth 1 -name '*.bootloader.bin' | head -n 1)"
           PARTITIONS="$(find build/AstartesArena -maxdepth 1 -name '*.partitions.bin' | head -n 1)"
           BOOT_APP0="$(find "$HOME/.arduino15" -type f -name 'boot_app0.bin' -print -quit)"
-          ESPTOOL="$(find "$HOME/.arduino15" -type f -name 'esptool.py' -print -quit)"
           : "${APP:?Application binary not found}"
           : "${BOOTLOADER:?Bootloader binary not found}"
           : "${PARTITIONS:?Partition table binary not found}"
           : "${BOOT_APP0:?boot_app0.bin not found under Arduino data directory}"
-          : "${ESPTOOL:?esptool.py not found under Arduino data directory}"
           test -s "$APP"
           test -s "$BOOTLOADER"
           test -s "$PARTITIONS"
           test -s "$BOOT_APP0"
-          test -s "$ESPTOOL"
-          python3 "$ESPTOOL" --chip esp32s3 merge_bin \
+          python3 -m esptool --chip esp32s3 merge_bin \
             -o build/AstartesArena/AstartesArena-Cardputer-ADV-8MB.bin \
             --flash_mode dio --flash_freq 80m --flash_size 8MB \
             0x0 "$BOOTLOADER" \
