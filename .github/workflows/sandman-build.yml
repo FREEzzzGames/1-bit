@@ -2,7 +2,12 @@ name: SANDMAN Cardputer ADV firmware
 
 on:
   push:
-    branches: [main]
+    paths:
+      - "SANDMAN/source.part*.b64"
+      - "SANDMAN/src/**"
+      - "SANDMAN/include/**"
+      - "SANDMAN/test/**"
+      - "SANDMAN/platformio.ini"
   workflow_dispatch:
 
 permissions:
