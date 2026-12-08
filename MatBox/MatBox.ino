@@ -21,6 +21,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <math.h>
+#include "MatBoxTypes.h"
 
 M5Canvas cv(&M5Cardputer.Display);
 Preferences prefs;
@@ -73,7 +74,6 @@ uint32_t toastUntil = 0;
 // ============================================================
 //  Цвет
 // ============================================================
-struct RGB { uint8_t r, g, b; };
 RGB unpack(uint16_t c) {
   return { (uint8_t)(((c >> 11) & 31) * 255 / 31), (uint8_t)(((c >> 5) & 63) * 255 / 63), (uint8_t)((c & 31) * 255 / 31) };
 }
@@ -257,7 +257,6 @@ void readImu(uint32_t now) {
 // ============================================================
 //  Шарики и дробь (жёсткие круги)
 // ============================================================
-struct Ball { float x, y, vx, vy, r; uint16_t col; bool on; };
 const int MAXB = 140;
 Ball balls[MAXB];
 int ballCap = 48, ballNext = 0;
@@ -660,7 +659,6 @@ void drawGrid() {
 // ============================================================
 //  Блёстки
 // ============================================================
-struct Glit { float x, y, vx, vy, ph; uint16_t col; bool on; };
 const int MAXG = 260;
 Glit gl[MAXG];
 int glNext = 0;
@@ -999,3 +997,4 @@ void loop() {
   networkTick();
   readImu(now);
   handleInput(now);
+}
