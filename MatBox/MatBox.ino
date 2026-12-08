@@ -358,10 +358,10 @@ async function poll(){
  try{
   let r=await fetch('/out',{cache:'no-store'});if(!r.ok)throw 0;
   let t=await r.text();connected=true;status.textContent='LINKED';
-  if(t.trim())t.trim().split('\\n').forEach(line=>{let a=line.split(',').map(Number);if(a.length>=6)add(3,a[0]/135*H,a[1]/240*W,a[2]/240*H,Math.max(3,a[3]/240*W),`rgb(${(((a[4]>>>11)&31)*255/31)|0},${(((a[4]>>>5)&63)*255/63)|0},${((a[4]&31)*255/31)|0})`,a[5]||0)});
+  if(t.trim())t.trim().split('\n').forEach(line=>{let a=line.split(',').map(Number);if(a.length>=6)add(3,a[0]/135*H,a[1]/240*W,a[2]/240*H,Math.max(3,a[3]/240*W),`rgb(${(((a[4]>>>11)&31)*255/31)|0},${(((a[4]>>>5)&63)*255/63)|0},${((a[4]&31)*255/31)|0})`,a[5]||0)});
  }catch(e){connected=false;status.textContent='NO LINK'}
 }
-function sendBack(b){let y=(b.y/H)*135,vx=(b.vx/W)*240,vy=(b.vy/H)*135,r=b.r/W*240,col=0xffff;let m=String(b.col).match(/rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)/);if(m)col=(((+m[1]>>3)&31)<<11)|(((+m[2]>>2)&63)<<5)|((+m[3]>>3)&31);fetch('/in',{method:'POST',headers:{'Content-Type':'text/plain'},body:[y,vx,vy,r,col,b.kind].join(',')+'\\n'}).catch(()=>{});}
+function sendBack(b){let y=(b.y/H)*135,vx=(b.vx/W)*240,vy=(b.vy/H)*135,r=b.r/W*240,col=0xffff;let m=String(b.col).match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);if(m)col=(((+m[1]>>3)&31)<<11)|(((+m[2]>>2)&63)<<5)|((+m[3]>>3)&31);fetch('/in',{method:'POST',headers:{'Content-Type':'text/plain'},body:[y,vx,vy,r,col,b.kind].join(',')+'\n'}).catch(()=>{});}
 function frame(ts){
  let dt=Math.min(.035,(ts-last)/1000||.016);last=ts;
  ctx.fillStyle='#080b12';ctx.fillRect(0,0,W,H);
