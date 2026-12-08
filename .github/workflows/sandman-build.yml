@@ -16,15 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Restore SANDMAN v4 source archive
+      - name: Restore and validate SANDMAN v4 source archive
         run: |
           set -euo pipefail
-          base64 --decode SANDMAN/source-v4.zip.b64 > /tmp/sandman-v4.zip
+          cat SANDMAN/source.part0.b64 SANDMAN/source.part1.b64 SANDMAN/source.part2.b64 SANDMAN/source.part3.b64 | base64 --decode > /tmp/sandman-v4.zip
           unzip -t /tmp/sandman-v4.zip
           mkdir -p /tmp/sandman-source
           unzip -q /tmp/sandman-v4.zip -d /tmp/sandman-source
           test -s /tmp/sandman-source/SANDMAN/src/main.cpp
           test -s /tmp/sandman-source/SANDMAN/src/sand_engine.cpp
+          test -s /tmp/sandman-source/SANDMAN/include/sand_engine.h
 
       - name: Run native physics tests
         run: |
@@ -65,9 +66,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP="$(find build/SANDMAN -maxdepth 1 -name '*.ino.bin' -o -name 'SANDMAN.bin' | head -n 1)"
-          BOOTLOADER="$(find "$HOME/.arduino15" -type f -name '*.bootloader.bin' -print -quit)"
-          PARTITIONS="$(find "$HOME/.arduino15" -type f -name '*.partitions.bin' -print -quit)"
+          APP="$(find build/SANDMAN -maxdepth 1 -name '*.ino.bin' | head -n 1)"
+          BOOTLOADER="$(find build/SANDMAN -maxdepth 1 -name '*.bootloader.bin' | head -n 1)"
+          PARTITIONS="$(find build/SANDMAN -maxdepth 1 -name '*.partitions.bin' | head -n 1)"
           BOOT_APP0="$(find "$HOME/.arduino15" -type f -name 'boot_app0.bin' -print -quit)"
           : "${APP:?Application binary not found}"
           : "${BOOTLOADER:?Bootloader binary not found}"
@@ -88,7 +89,7 @@ jobs:
           if len(data) > 8 * 1024 * 1024:
               raise SystemExit(f"Merged image too large: {len(data)} bytes")
           if len(data) < 8 * 1024 * 1024:
-              image.write_bytes(data + b"\\xff" * (8 * 1024 * 1024 - len(data)))
+              image.write_bytes(data + b"\xff" * (8 * 1024 * 1024 - len(data)))
           assert image.stat().st_size == 8 * 1024 * 1024
           print(f"Verified merged firmware: {image.stat().st_size} bytes")
           PY
@@ -98,7 +99,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SANDMAN-Cardputer-ADV-8MB
-          path: |
-            build/SANDMAN/*.bin
+          path: build/SANDMAN/*.bin
           if-no-files-found: error
           retention-days: 30
