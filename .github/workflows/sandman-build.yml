@@ -1,0 +1,104 @@
+name: SANDMAN Cardputer ADV firmware
+
+on:
+  push:
+    paths:
+      - "SANDMAN/**"
+      - ".github/workflows/sandman-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore SANDMAN v4 source archive
+        run: |
+          set -euo pipefail
+          base64 --decode SANDMAN/source-v4.zip.b64 > /tmp/sandman-v4.zip
+          unzip -t /tmp/sandman-v4.zip
+          mkdir -p /tmp/sandman-source
+          unzip -q /tmp/sandman-v4.zip -d /tmp/sandman-source
+          test -s /tmp/sandman-source/SANDMAN/src/main.cpp
+          test -s /tmp/sandman-source/SANDMAN/src/sand_engine.cpp
+
+      - name: Run native physics tests
+        run: |
+          set -euo pipefail
+          cd /tmp/sandman-source/SANDMAN
+          g++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/sand_engine.cpp test/native_test.cpp -o /tmp/sandman-native-test
+          /tmp/sandman-native-test
+
+      - name: Set up Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install M5Stack ESP32 platform
+        run: |
+          arduino-cli core update-index --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core install m5stack:esp32 --additional-urls https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+
+      - name: Install pinned Cardputer libraries
+        run: arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+
+      - name: Prepare Arduino sketch
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/SANDMAN
+          cp /tmp/sandman-source/SANDMAN/src/main.cpp /tmp/SANDMAN/main.cpp
+          cp /tmp/sandman-source/SANDMAN/src/sand_engine.cpp /tmp/SANDMAN/sand_engine.cpp
+          cp /tmp/sandman-source/SANDMAN/include/sand_engine.h /tmp/SANDMAN/sand_engine.h
+          printf '// SANDMAN entry point; setup() and loop() are defined in main.cpp.\n' > /tmp/SANDMAN/SANDMAN.ino
+
+      - name: Compile for M5Stack Cardputer ADV (ESP32-S3, 8 MB)
+        run: |
+          arduino-cli compile \
+            --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" \
+            --warnings all \
+            --output-dir build/SANDMAN \
+            /tmp/SANDMAN
+
+      - name: Merge installable 8 MB firmware image
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/SANDMAN -maxdepth 1 -name '*.ino.bin' -o -name 'SANDMAN.bin' | head -n 1)"
+          BOOTLOADER="$(find "$HOME/.arduino15" -type f -name '*.bootloader.bin' -print -quit)"
+          PARTITIONS="$(find "$HOME/.arduino15" -type f -name '*.partitions.bin' -print -quit)"
+          BOOT_APP0="$(find "$HOME/.arduino15" -type f -name 'boot_app0.bin' -print -quit)"
+          : "${APP:?Application binary not found}"
+          : "${BOOTLOADER:?Bootloader binary not found}"
+          : "${PARTITIONS:?Partition table binary not found}"
+          : "${BOOT_APP0:?boot_app0.bin not found}"
+          python3 -m pip install esptool
+          python3 -m esptool --chip esp32s3 merge_bin \
+            -o build/SANDMAN/SANDMAN-Cardputer-ADV-8MB.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 8MB \
+            0x0 "$BOOTLOADER" \
+            0x8000 "$PARTITIONS" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$APP"
+          python3 - <<'PY'
+          from pathlib import Path
+          image = Path("build/SANDMAN/SANDMAN-Cardputer-ADV-8MB.bin")
+          data = image.read_bytes()
+          if len(data) > 8 * 1024 * 1024:
+              raise SystemExit(f"Merged image too large: {len(data)} bytes")
+          if len(data) < 8 * 1024 * 1024:
+              image.write_bytes(data + b"\\xff" * (8 * 1024 * 1024 - len(data)))
+          assert image.stat().st_size == 8 * 1024 * 1024
+          print(f"Verified merged firmware: {image.stat().st_size} bytes")
+          PY
+          sha256sum build/SANDMAN/SANDMAN-Cardputer-ADV-8MB.bin
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SANDMAN-Cardputer-ADV-8MB
+          path: |
+            build/SANDMAN/*.bin
+          if-no-files-found: error
+          retention-days: 30
