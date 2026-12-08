@@ -997,4 +997,12 @@ void loop() {
   networkTick();
   readImu(now);
   handleInput(now);
+
+  // Обновление физики активной сцены и обязательная отрисовка дисплея.
+  if (scene == S_BALLS || scene == S_BEADS) {
+    ballsStep(dt);
+  } else if (scene == S_GLITTER) {
+    glitterStep(dt);
+  }
+  render(now);
 }
