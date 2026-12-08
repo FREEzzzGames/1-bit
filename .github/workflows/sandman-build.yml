@@ -2,9 +2,7 @@ name: SANDMAN Cardputer ADV firmware
 
 on:
   push:
-    paths:
-      - "SANDMAN/**"
-      - ".github/workflows/sandman-build.yml"
+    branches: [main]
   workflow_dispatch:
 
 permissions:
