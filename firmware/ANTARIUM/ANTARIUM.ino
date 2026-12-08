@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 static constexpr int SW=240, SH=135, ANT_COUNT=24;
-static constexpr uint16_t BLACK=0x0000, WHITE=0xFFFF, RED=0xF800, DARK=0x2104, SOIL=0x4208, SOIL2=0x630C, GREY=0x8410, FOOD=0xFEC0, GREEN=0x07E0;
+static constexpr uint16_t C_BLACK=0x0000, C_WHITE=0xFFFF, C_RED=0xF800, DARK=0x2104, SOIL=0x4208, SOIL2=0x630C, GREY=0x8410, FOOD=0xFEC0, GREEN=0x07E0;
 M5Canvas fb(&M5Cardputer.Display);
 Preferences saveData;
 
@@ -32,8 +32,8 @@ static uint32_t rngState=0xA17A21u;
 static uint32_t rnd(){rngState^=rngState<<13;rngState^=rngState>>17;rngState^=rngState<<5;return rngState;}
 static bool edge(bool now,bool &old){bool hit=now&&!old;old=now;return hit;}
 static uint32_t clamp32(uint64_t v){return v>0xFFFFFFFFu?0xFFFFFFFFu:(uint32_t)v;}
-static void centerText(const char*s,int x,int y,uint16_t c){fb.setTextColor(c,BLACK);int w=(int)strlen(s)*6;fb.setCursor(x-w/2,y);fb.print(s);}
-static void rightText(const char*s,int x,int y,uint16_t c){fb.setTextColor(c,BLACK);int w=(int)strlen(s)*6;fb.setCursor(x-w,y);fb.print(s);}
+static void centerText(const char*s,int x,int y,uint16_t c){fb.setTextColor(c,C_BLACK);int w=(int)strlen(s)*6;fb.setCursor(x-w/2,y);fb.print(s);}
+static void rightText(const char*s,int x,int y,uint16_t c){fb.setTextColor(c,C_BLACK);int w=(int)strlen(s)*6;fb.setCursor(x-w,y);fb.print(s);}
 static void fmt(uint64_t v,char*out){if(v>=1000000ULL)snprintf(out,16,"%.1fM",v/1000000.0);else if(v>=10000ULL)snprintf(out,16,"%.1fK",v/1000.0);else snprintf(out,16,"%llu",(unsigned long long)v);}
 static void saveGame(){
   saveData.putULong64("food",food);saveData.putULong64("life",lifetimeFood);
@@ -110,72 +110,72 @@ static void updateAnts(float dt){
   }
 }
 static void drawAnt(int x,int y,int frame){
-  fb.drawPixel(x,y,WHITE);fb.drawPixel(x+1,y,WHITE);fb.drawPixel(x+3,y,WHITE);
-  fb.drawPixel(x-1,y-1,WHITE);fb.drawPixel(x+1,y-1,WHITE);fb.drawPixel(x+3,y-1,WHITE);
-  if(frame&1){fb.drawPixel(x,y+1,WHITE);fb.drawPixel(x+2,y+1,WHITE);fb.drawPixel(x+4,y+1,WHITE);}
-  fb.drawPixel(x-1,y-2,RED);
+  fb.drawPixel(x,y,C_WHITE);fb.drawPixel(x+1,y,C_WHITE);fb.drawPixel(x+3,y,C_WHITE);
+  fb.drawPixel(x-1,y-1,C_WHITE);fb.drawPixel(x+1,y-1,C_WHITE);fb.drawPixel(x+3,y-1,C_WHITE);
+  if(frame&1){fb.drawPixel(x,y+1,C_WHITE);fb.drawPixel(x+2,y+1,C_WHITE);fb.drawPixel(x+4,y+1,C_WHITE);}
+  fb.drawPixel(x-1,y-2,C_RED);
 }
 static void drawRoom(const Room&r){
   fb.fillRoundRect(r.x,r.y,r.w,r.h,4,SOIL);fb.drawRoundRect(r.x,r.y,r.w,r.h,4,GREY);
-  if(r.type==1){for(int i=0;i<4;i++){int x=r.x+9+i*8;fb.drawCircle(x,r.y+13,3,WHITE);}}
+  if(r.type==1){for(int i=0;i<4;i++){int x=r.x+9+i*8;fb.drawCircle(x,r.y+13,3,C_WHITE);}}
   else if(r.type==2){for(int i=0;i<4;i++)fb.fillCircle(r.x+9+i*8,r.y+16,2,FOOD);}
-  else if(r.type==3){fb.drawCircle(r.x+r.w/2,r.y+13,7,RED);fb.drawCircle(r.x+r.w/2,r.y+13,3,WHITE);fb.drawFastHLine(r.x+7,r.y+21,r.w-14,GREY);}
+  else if(r.type==3){fb.drawCircle(r.x+r.w/2,r.y+13,7,C_RED);fb.drawCircle(r.x+r.w/2,r.y+13,3,C_WHITE);fb.drawFastHLine(r.x+7,r.y+21,r.w-14,GREY);}
   else {fb.drawFastHLine(r.x+8,r.y+13,r.w-16,GREY);}
 }
 static void drawColony(){
-  fb.fillScreen(BLACK);
-  fb.setTextSize(1);fb.setTextColor(WHITE,BLACK);fb.setCursor(5,3);fb.print("ANTARIUM");
-  fb.setTextColor(RED,BLACK);fb.setCursor(177,3);fb.printf("LV.%lu",(unsigned long)level);
+  fb.fillScreen(C_BLACK);
+  fb.setTextSize(1);fb.setTextColor(C_WHITE,C_BLACK);fb.setCursor(5,3);fb.print("ANTARIUM");
+  fb.setTextColor(C_RED,C_BLACK);fb.setCursor(177,3);fb.printf("LV.%lu",(unsigned long)level);
   fb.drawFastHLine(4,14,232,GREY);
-  char f[16];fmt(food,f);fb.setTextColor(FOOD,BLACK);fb.setCursor(6,18);fb.printf("F:%s",f);
-  fb.setTextColor(WHITE,BLACK);fb.setCursor(91,18);fb.printf("ANTS:%lu",(unsigned long)population);
-  fb.setTextColor(GREY,BLACK);fb.setCursor(183,18);fb.printf("EGG:%lu",(unsigned long)eggs);
+  char f[16];fmt(food,f);fb.setTextColor(FOOD,C_BLACK);fb.setCursor(6,18);fb.printf("F:%s",f);
+  fb.setTextColor(C_WHITE,C_BLACK);fb.setCursor(91,18);fb.printf("ANTS:%lu",(unsigned long)population);
+  fb.setTextColor(GREY,C_BLACK);fb.setCursor(183,18);fb.printf("EGG:%lu",(unsigned long)eggs);
   fb.drawFastHLine(0,27,240,SOIL2);
   // Surface and grass line
   fb.drawFastHLine(0,30,240,GREY);for(int x=4;x<240;x+=13){fb.drawLine(x,30,x-2,26,GREY);fb.drawLine(x,30,x+2,27,GREY);}
   // Main entrance and connected nest tunnels
-  fb.fillRect(108,29,24,17,BLACK);fb.drawRoundRect(105,27,30,23,5,WHITE);fb.drawFastHLine(117,43,7,RED);
+  fb.fillRect(108,29,24,17,C_BLACK);fb.drawRoundRect(105,27,30,23,5,C_WHITE);fb.drawFastHLine(117,43,7,C_RED);
   fb.drawLine(120,49,120,56,GREY);fb.drawLine(120,56,30,56,GREY);fb.drawLine(30,56,30,70,GREY);
   fb.drawLine(120,56,88,56,GREY);fb.drawLine(88,56,88,49,GREY);fb.drawLine(120,56,147,56,GREY);fb.drawLine(147,56,147,70,GREY);
   fb.drawLine(120,56,200,56,GREY);fb.drawLine(200,56,200,43,GREY);
   for(int i=0;i<ROOM_COUNT;i++)if(i<area+1)drawRoom(rooms[i]);
   // Queen in the nursery
-  fb.fillCircle(147,82,5,RED);fb.fillCircle(147,82,2,WHITE);fb.drawLine(143,77,139,73,RED);fb.drawLine(151,77,155,73,RED);
+  fb.fillCircle(147,82,5,C_RED);fb.fillCircle(147,82,2,C_WHITE);fb.drawLine(143,77,139,73,C_RED);fb.drawLine(151,77,155,73,C_RED);
   // Eggs and food piles
-  for(int i=0;i<eggs&&i<7;i++)fb.fillEllipse(188+(i%4)*7,58+(i/4)*6,3,2,WHITE);
+  for(int i=0;i<eggs&&i<7;i++)fb.fillEllipse(188+(i%4)*7,58+(i/4)*6,3,2,C_WHITE);
   for(int i=0;i<4&&food>0;i++)fb.fillCircle(25+i*7,89-(i%2)*4,2,FOOD);
   // Animated visible workers
   for(int i=0;i<ANT_COUNT;i++)drawAnt((int)ants[i].x,(int)ants[i].y,(int)(ants[i].phase+(millis()/180)));
   // Surface food crumb
   fb.fillCircle(218,29,3,FOOD);
-  if(eventUntil>millis()){fb.fillRoundRect(55,60,130,17,3,BLACK);fb.drawRoundRect(55,60,130,17,3,RED);centerText(eventText,120,65,RED);}
+  if(eventUntil>millis()){fb.fillRoundRect(55,60,130,17,3,C_BLACK);fb.drawRoundRect(55,60,130,17,3,C_RED);centerText(eventText,120,65,C_RED);}
   fb.drawFastHLine(0,112,240,GREY);
-  fb.fillRoundRect(4,116,100,16,3,RED);centerText("TAP! + FOOD",54,120,WHITE);
-  fb.drawRoundRect(111,116,60,16,3,GREY);centerText("UPGRADE",141,120,WHITE);
-  fb.drawRoundRect(178,116,58,16,3,GREY);centerText("STATS",207,120,WHITE);
+  fb.fillRoundRect(4,116,100,16,3,C_RED);centerText("TAP! + FOOD",54,120,C_WHITE);
+  fb.drawRoundRect(111,116,60,16,3,GREY);centerText("UPGRADE",141,120,C_WHITE);
+  fb.drawRoundRect(178,116,58,16,3,GREY);centerText("STATS",207,120,C_WHITE);
   fb.pushSprite(0,0);
 }
 static void drawUpgrades(){
-  fb.fillScreen(BLACK);fb.setTextSize(1);fb.setTextColor(RED,BLACK);fb.setCursor(8,5);fb.print("COLONY UPGRADES");
+  fb.fillScreen(C_BLACK);fb.setTextSize(1);fb.setTextColor(C_RED,C_BLACK);fb.setCursor(8,5);fb.print("COLONY UPGRADES");
   fb.drawFastHLine(5,16,230,GREY);
   for(int i=0;i<5;i++){
-    int y=22+i*21;bool sel=i==shopSelection;fb.drawRoundRect(5,y,230,19,3,sel?RED:GREY);
-    fb.setTextColor(sel?WHITE:GREY,BLACK);fb.setCursor(10,y+3);fb.print(upgradeName(i));
-    fb.setTextColor(GREY,BLACK);fb.setCursor(10,y+11);fb.print(upgradeDesc(i));
+    int y=22+i*21;bool sel=i==shopSelection;fb.drawRoundRect(5,y,230,19,3,sel?C_RED:GREY);
+    fb.setTextColor(sel?C_WHITE:GREY,C_BLACK);fb.setCursor(10,y+3);fb.print(upgradeName(i));
+    fb.setTextColor(GREY,C_BLACK);fb.setCursor(10,y+11);fb.print(upgradeDesc(i));
     char c[16];fmt(costFor(i),c);rightText(c,229,y+6,FOOD);
   }
-  fb.setTextColor(WHITE,BLACK);fb.setCursor(8,130);fb.print("W/S SELECT  ENTER BUY  U BACK");fb.pushSprite(0,0);
+  fb.setTextColor(C_WHITE,C_BLACK);fb.setCursor(8,130);fb.print("W/S SELECT  ENTER BUY  U BACK");fb.pushSprite(0,0);
 }
 static void drawStats(){
-  fb.fillScreen(BLACK);fb.setTextSize(1);fb.setTextColor(RED,BLACK);fb.setCursor(8,5);fb.print("COLONY STATISTICS");
+  fb.fillScreen(C_BLACK);fb.setTextSize(1);fb.setTextColor(C_RED,C_BLACK);fb.setCursor(8,5);fb.print("COLONY STATISTICS");
   fb.drawFastHLine(5,16,230,GREY);
-  fb.setTextColor(WHITE,BLACK);fb.setCursor(10,25);fb.printf("TOTAL ANTS: %lu",(unsigned long)population);
+  fb.setTextColor(C_WHITE,C_BLACK);fb.setCursor(10,25);fb.printf("TOTAL ANTS: %lu",(unsigned long)population);
   fb.setCursor(10,41);fb.printf("WORKERS: %lu",(unsigned long)workers);
   fb.setCursor(10,57);fb.printf("SOLDIERS: %lu",(unsigned long)soldiers);
   fb.setCursor(10,73);fb.printf("FOOD STORED: %llu",(unsigned long long)food);
   fb.setCursor(10,89);fb.printf("LIFETIME FOOD: %llu",(unsigned long long)lifetimeFood);
   fb.setCursor(10,105);fb.printf("NEST AREA: %lu / 6",(unsigned long)area);
-  fb.setTextColor(GREY,BLACK);fb.setCursor(8,130);fb.print("I / ENTER: BACK");fb.pushSprite(0,0);
+  fb.setTextColor(GREY,C_BLACK);fb.setCursor(8,130);fb.print("I / ENTER: BACK");fb.pushSprite(0,0);
 }
 static void render(){if(screen==COLONY)drawColony();else if(screen==UPGRADES)drawUpgrades();else drawStats();dirty=false;}
 void setup(){
