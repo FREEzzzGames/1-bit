@@ -1,0 +1,1 @@
+Re-run SANDMAN Cardputer ADV build after source archive segmentation fix.
