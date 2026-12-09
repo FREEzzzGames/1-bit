@@ -11,17 +11,18 @@
 #include <M5Cardputer.h>
 #include <Preferences.h>
 
-#define W 135
-#define H 240
-#define CS 15            // tile size
-#define GW 9
-#define GH 14
-#define HUDH 30
+#define W 240
+#define H 135
+#define CS 12            // square tile size for landscape layout
+#define GW 14            // transposed level width
+#define GH 9             // transposed level height
+#define HUDH 24
+#define GRID_X ((W - GW * CS) / 2)
 #define NLV 6
 #define NTH 8
 #define NBC 10
 
-static const float BALL_RADIUS   = 5.5f;   // ball radius, px
+static const float BALL_RADIUS   = 4.4f;   // ball radius, px
 static const float GMAX = 330.f;  // gravity at full tilt, px/s^2
 static const float MAXV = 170.f;  // speed limit, px/s
 static const float REST = 0.35f;  // wall restitution
@@ -105,7 +106,7 @@ void loadAll() {
 
 // ------------------------------------------------------------------ levels
 // # wall  . floor  S ball start  O goal hole  x pit
-const char* const LV[NLV][GH] = {
+const char* const LV[NLV][14] = {
   {"#########","#S......#","#.......#","#.#####.#","#.......#","#.......#","#.#####.#",
    "#.......#","#.......#","#.#####.#","#.......#","#.......#","#......O#","#########"},
   {"#########","#S...x..#","#.##.##.#","#....x..#","#.####.##","#..x....#","##.####.#",
@@ -310,12 +311,12 @@ void updateImu(float dt) {
 void msgScreen(const char* l1, const char* l2, const char* l3, float prog) {
   const Theme& t = TH[cfg.theme];
   cv.fillSprite(C(t.bg));
-  txt(l1, W / 2, 40, C(t.edge), 2, 1);
-  txt(l2, W / 2, 100, C(t.hud), 1, 1);
-  txt(l3, W / 2, 116, C(t.hud), 1, 1);
+  txt(l1, W / 2, 16, C(t.edge), 2, 1);
+  txt(l2, W / 2, 48, C(t.hud), 1, 1);
+  txt(l3, W / 2, 62, C(t.hud), 1, 1);
   if (prog >= 0) {
-    cv.drawRect(15, 150, W - 30, 10, C(t.edge));
-    cv.fillRect(17, 152, (int)((W - 34) * constrain(prog, 0.f, 1.f)), 6, C(t.goal));
+    cv.drawRect(15, 94, W - 30, 9, C(t.edge));
+    cv.fillRect(17, 96, (int)((W - 34) * constrain(prog, 0.f, 1.f)), 5, C(t.goal));
   }
   cv.pushSprite(0, 0);
 }
@@ -358,14 +359,14 @@ int waitEnter(const char* l1, const char* l2, const char* l3) {   // 1 = enter, 
     M5Cardputer.update(); Keys k = readKeys();
     float a[3] = {0, 0, 1}; M5.Imu.getAccel(&a[0], &a[1], &a[2]);
     cv.fillSprite(C(t.bg));
-    txt(l1, W / 2, 24, C(t.edge), 2, 1); txt(l2, W / 2, 70, C(t.hud), 1, 1); txt(l3, W / 2, 86, C(t.hud), 1, 1);
+    txt(l1, W / 2, 8, C(t.edge), 2, 1); txt(l2, W / 2, 34, C(t.hud), 1, 1); txt(l3, W / 2, 47, C(t.hud), 1, 1);
     const char* nm[3] = {"X", "Y", "Z"};
     for (int i = 0; i < 3; i++) {
-      int y = 130 + i * 20; txt(nm[i], 6, y, C(t.hud));
-      cv.drawRect(20, y - 1, 100, 10, C(t.wall));
-      cv.fillRect(70, y + 1, (int)(constrain(a[i], -1.f, 1.f) * 48), 6, C(t.goal));
+      int y = 72 + i * 14; txt(nm[i], 16, y, C(t.hud));
+      cv.drawRect(40, y - 1, 150, 9, C(t.wall));
+      cv.fillRect(115, y + 1, (int)(constrain(a[i], -1.f, 1.f) * 72), 5, C(t.goal));
     }
-    txt("ENTER = OK    ` = EXIT", W / 2, 218, C(t.hud), 1, 1);
+    txt("ENTER = OK    ` = EXIT", W / 2, 122, C(t.hud), 1, 1);
     cv.pushSprite(0, 0);
     if (k.enter) return 1; if (k.esc) return 0;
     delay(10);
@@ -424,8 +425,8 @@ void loadLevel(int n) {
   for (int i = 0; i < 40; i++) P[i].l = 0;
   for (int i = 0; i < 4; i++) RP[i].t = 0;
   for (int r = 0; r < GH; r++) for (int c = 0; c < GW; c++) {
-    char ch = LV[n][r][c]; wall[r][c] = (ch == '#');
-    float cx = c * CS + CS / 2.f, cy = HUDH + r * CS + CS / 2.f;
+    char ch = LV[n][c][r]; wall[r][c] = (ch == '#');
+    float cx = GRID_X + c * CS + CS / 2.f, cy = HUDH + r * CS + CS / 2.f;
     if (ch == 'S' && nBall < 3) { Ball& b = B[nBall++]; memset(&b, 0, sizeof(b)); b.x = b.sx = cx; b.y = b.sy = cy; ballIdent(b); for (int k = 0; k < 6; k++) rollBall(b, random(-8, 9), random(-8, 9)); }
     if (ch == 'O' && nHole < 4) { holeX[nHole] = cx; holeY[nHole] = cy; holeFull[nHole] = false; nHole++; }
     if (ch == 'x' && nPit < 16) { pitX[nPit] = cx; pitY[nPit] = cy; nPit++; }
@@ -439,10 +440,10 @@ void impact(Ball& b, float s, float nx, float ny) {
 }
 
 void collideWalls(Ball& b) {
-  int c0 = (int)(b.x / CS), r0 = (int)((b.y - HUDH) / CS);
+  int c0 = (int)((b.x - GRID_X) / CS), r0 = (int)((b.y - HUDH) / CS);
   for (int rr = r0 - 1; rr <= r0 + 1; rr++) for (int cc = c0 - 1; cc <= c0 + 1; cc++) {
     if (rr < 0 || rr >= GH || cc < 0 || cc >= GW || !wall[rr][cc]) continue;
-    float rx0 = cc * CS, ry0 = HUDH + rr * CS, rx1 = rx0 + CS, ry1 = ry0 + CS;
+    float rx0 = GRID_X + cc * CS, ry0 = HUDH + rr * CS, rx1 = rx0 + CS, ry1 = ry0 + CS;
     float px = constrain(b.x, rx0, rx1), py = constrain(b.y, ry0, ry1);
     float dx = b.x - px, dy = b.y - py, d2 = dx * dx + dy * dy;
     if (d2 < BALL_RADIUS * BALL_RADIUS) {
@@ -536,10 +537,10 @@ void updateGame(float dt) {
 void drawField() {
   const Theme& t = TH[cfg.theme];
   cv.fillSprite(C(t.bg));
-  cv.fillRect(0, HUDH, W, GH * CS, C(t.floor));
+  cv.fillRect(GRID_X, HUDH, GW * CS, GH * CS, C(t.floor));
   uint16_t wc = C(t.wall), ec = C(t.edge);
   for (int r = 0; r < GH; r++) for (int c = 0; c < GW; c++) if (wall[r][c]) {
-    int x = c * CS, y = HUDH + r * CS;
+    int x = GRID_X + c * CS, y = HUDH + r * CS;
     cv.fillRect(x, y, CS, CS, wc);
     if (r > 0 && !wall[r - 1][c]) cv.drawFastHLine(x, y, CS, ec);
     if (r < GH - 1 && !wall[r + 1][c]) cv.drawFastHLine(x, y + CS - 1, CS, ec);
@@ -597,13 +598,13 @@ void drawGame() {
 
 void drawWin() {
   const Theme& t = TH[cfg.theme];
-  cv.fillRect(10, 70, W - 20, 100, C(t.bg)); cv.drawRect(10, 70, W - 20, 100, C(t.goal));
-  txt("CLEAR!", W / 2, 80, C(t.goal), 2, 1);
+  cv.fillRect(54, 18, W - 108, 98, C(t.bg)); cv.drawRect(54, 18, W - 108, 98, C(t.goal));
+  txt("CLEAR!", W / 2, 26, C(t.goal), 2, 1);
   char b[28];
-  snprintf(b, 28, "TIME %d.%ds", (int)levelT, (int)(levelT * 10) % 10); txt(b, W / 2, 108, C(t.hud), 1, 1);
-  snprintf(b, 28, "BEST %d.%ds", best[lvl] / 10, best[lvl] % 10); txt(b, W / 2, 122, C(t.hud), 1, 1);
-  snprintf(b, 28, "PITS %d", falls); txt(b, W / 2, 136, C(t.hud), 1, 1);
-  txt(lvl + 1 < NLV ? "ENTER: NEXT" : "ENTER: MENU", W / 2, 154, C(t.edge), 1, 1);
+  snprintf(b, 28, "TIME %d.%ds", (int)levelT, (int)(levelT * 10) % 10); txt(b, W / 2, 48, C(t.hud), 1, 1);
+  snprintf(b, 28, "BEST %d.%ds", best[lvl] / 10, best[lvl] % 10); txt(b, W / 2, 61, C(t.hud), 1, 1);
+  snprintf(b, 28, "PITS %d", falls); txt(b, W / 2, 74, C(t.hud), 1, 1);
+  txt(lvl + 1 < NLV ? "ENTER: NEXT" : "ENTER: MENU", W / 2, 94, C(t.edge), 1, 1);
 }
 
 // ------------------------------------------------------------------ menus
@@ -713,36 +714,33 @@ void drawMenu() {
   txt(titles[menuId], 6, 7, C(t.hud));
   rollBall(deco, 1.2f, 0.4f);
   drawBall(W - 14, 11, 1.f, deco.R, cfg.ball);
-  int n = menuCount(menuId), rh = n > 9 ? 16 : 20;
+  int n = menuCount(menuId), rh = n > 9 ? 8 : 18;
   for (int i = 0; i < n; i++) {
-    int y = 28 + i * rh; String nm, val; itemLine(menuId, i, nm, val);
+    int y = 27 + i * rh; String nm, val; itemLine(menuId, i, nm, val);
     if (i == sel) cv.fillRect(0, y - 3, W, rh - 1, C(mixc(t.bg, t.edge, 0.35f)));
     txt(nm.c_str(), 6, y, C(i == sel ? t.goal : t.hud));
     txt(val.c_str(), W - 5, y, C(i == sel ? t.goal : t.hud), 1, 2);
   }
-  if (millis() - toastT < 1400) txt(toastS.c_str(), W / 2, 214, C(t.goal), 1, 1);
-  txt("; . MOVE  , / SET  OK", W / 2, 228, C(mixc(t.bg, t.hud, 0.6f)), 1, 1);
+  if (millis() - toastT < 1400) txt(toastS.c_str(), W / 2, 113, C(t.goal), 1, 1);
+  txt("; . MOVE  , / SET  OK", W / 2, 127, C(mixc(t.bg, t.hud, 0.6f)), 1, 1);
 }
 
 void drawTest() {
   const Theme& t = TH[cfg.theme];
   cv.fillSprite(C(t.bg));
   txt("LIVE TEST", 6, 4, C(t.hud));
-  int cx = W / 2, cy = 76;
-  cv.drawRect(cx - 52, cy - 52, 104, 104, C(t.edge));
-  cv.drawFastHLine(cx - 52, cy, 104, C(t.wall)); cv.drawFastVLine(cx, cy - 52, 104, C(t.wall));
-  cv.drawCircle(cx, cy, 17, C(t.wall));
-  float bx = cx + tiltX * 44, by = cy + tiltY * 44;
+  int cx = W / 2, cy = 43;
+  cv.drawRect(cx - 40, cy - 40, 80, 80, C(t.edge));
+  cv.drawFastHLine(cx - 40, cy, 80, C(t.wall)); cv.drawFastVLine(cx, cy - 40, 80, C(t.wall));
+  cv.drawCircle(cx, cy, 13, C(t.wall));
+  float bx = cx + tiltX * 32, by = cy + tiltY * 32;
   drawBall(bx, by, 1.4f, deco.R, cfg.ball);
   rollBall(deco, tiltX * 2, tiltY * 2);
-  char b[32]; int y = 136;
-  snprintf(b, 32, "ACC %5.2f %5.2f %5.2f", rawA[0], rawA[1], rawA[2]); txt(b, 4, y, C(t.hud)); y += 11;
-  snprintf(b, 32, "GYR %5.1f %5.1f %5.1f", rawG[0] - cfg.gb[0], rawG[1] - cfg.gb[1], rawG[2] - cfg.gb[2]); txt(b, 4, y, C(t.hud)); y += 11;
-  snprintf(b, 32, "ANG X %5.1f  Y %5.1f", angX, angY); txt(b, 4, y, C(t.hud)); y += 11;
-  snprintf(b, 32, "G   X %4d%% Y %4d%%", (int)(tiltX * 100), (int)(tiltY * 100)); txt(b, 4, y, C(t.hud)); y += 11;
-  snprintf(b, 32, "MAP X:%d%+d Y:%d%+d", cfg.xAxis, cfg.xSign, cfg.yAxis, cfg.ySign); txt(b, 4, y, C(t.hud)); y += 11;
-  snprintf(b, 32, "OFF %4.1f %4.1f  %dHz", cfg.offX, cfg.offY, (int)rateHz); txt(b, 4, y, C(t.hud));
-  txt("ENTER: ZERO   `: BACK", W / 2, 228, C(mixc(t.bg, t.hud, 0.6f)), 1, 1);
+  char b[40];
+  snprintf(b, 40, "ACC %.2f %.2f %.2f", rawA[0], rawA[1], rawA[2]); txt(b, 4, 88, C(t.hud));
+  snprintf(b, 40, "GYR %.1f %.1f %.1f", rawG[0] - cfg.gb[0], rawG[1] - cfg.gb[1], rawG[2] - cfg.gb[2]); txt(b, 4, 98, C(t.hud));
+  snprintf(b, 40, "ANG %.1f %.1f  G %d%% %d%%", angX, angY, (int)(tiltX * 100), (int)(tiltY * 100)); txt(b, 4, 108, C(t.hud));
+  snprintf(b, 40, "MAP %d%+d %d%+d  %dHz", cfg.xAxis, cfg.xSign, cfg.yAxis, cfg.ySign, (int)rateHz); txt(b, 4, 118, C(t.hud));
 }
 
 void hotkey(char c) {
