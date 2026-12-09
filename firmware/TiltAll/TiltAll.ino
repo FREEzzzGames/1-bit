@@ -21,7 +21,7 @@
 #define NTH 8
 #define NBC 10
 
-static const float BR   = 5.5f;   // ball radius, px
+static const float BALL_RADIUS   = 5.5f;   // ball radius, px
 static const float GMAX = 330.f;  // gravity at full tilt, px/s^2
 static const float MAXV = 170.f;  // speed limit, px/s
 static const float REST = 0.35f;  // wall restitution
@@ -177,6 +177,17 @@ void txt(const char* s, int x, int y, uint16_t col, int sz = 1, int al = 0) {
 
 // ------------------------------------------------------------------ keys
 struct Keys { bool up = 0, down = 0, left = 0, right = 0, enter = 0, esc = 0; char c = 0; };
+
+// Explicit prototypes for functions using sketch-defined types.
+// This prevents Arduino's automatic prototype generator from placing
+// incomplete custom types before their declarations.
+void play(const Nt* s, int n);
+Keys readKeys();
+void ballIdent(Ball& b);
+void rollBall(Ball& b, float dx, float dy);
+void impact(Ball& b, float s, float nx, float ny);
+void collideWalls(Ball& b);
+void stepBall(Ball& b, float h);
 Keys readKeys() {
   Keys k;
   if (M5Cardputer.Keyboard.isChange() && M5Cardputer.Keyboard.isPressed()) {
@@ -201,7 +212,7 @@ void ballIdent(Ball& b) { for (int i = 0; i < 9; i++) b.R[i] = (i % 4 == 0) ? 1.
 int rollCnt = 0;
 void rollBall(Ball& b, float dx, float dy) {
   float dist = sqrtf(dx * dx + dy * dy); if (dist < 0.001f) return;
-  float ang = dist / BR, ux = -dy / dist, uy = dx / dist;
+  float ang = dist / BALL_RADIUS, ux = -dy / dist, uy = dx / dist;
   float c = cosf(ang), s = sinf(ang), t = 1 - c;
   float M[9] = {1 - t * uy * uy, t * ux * uy, s * uy,
                 t * ux * uy, 1 - t * ux * ux, -s * ux,
@@ -225,7 +236,7 @@ void rollBall(Ball& b, float dx, float dy) {
 
 // Per-pixel shaded metal sphere: chrome-like horizon reflection + softbox + specular + rotating grooves
 void drawBall(float cx, float cy, float sc, const float* R, int ci, float dark = 1.f) {
-  const BCol& bc = BC[ci]; float r = BR * sc; if (r < 0.6f) return;
+  const BCol& bc = BC[ci]; float r = BALL_RADIUS * sc; if (r < 0.6f) return;
   int x0 = (int)floorf(cx - r - 1), x1 = (int)ceilf(cx + r + 1), y0 = (int)floorf(cy - r - 1), y1 = (int)ceilf(cy + r + 1);
   const float Lx = -0.42f, Ly = -0.52f, Lz = 0.74f;
   for (int py = y0; py <= y1; py++) {
@@ -272,8 +283,8 @@ static float applyDead(float a, float dz) { if (fabsf(a) <= dz) return 0; return
 
 void updateImu(float dt) {
   float a[3], g[3];
-  if (!M5Cardputer.Imu.getAccel(&a[0], &a[1], &a[2])) return;
-  M5Cardputer.Imu.getGyro(&g[0], &g[1], &g[2]);
+  if (!M5.Imu.getAccel(&a[0], &a[1], &a[2])) return;
+  M5.Imu.getGyro(&g[0], &g[1], &g[2]);
   for (int i = 0; i < 3; i++) { rawA[i] = a[i]; rawG[i] = g[i]; }
   if (!fInit) { for (int i = 0; i < 3; i++) fv[i] = a[i]; fInit = true; }
   if (cfg.fusion) {   // vector complementary filter: f' = -w x f
@@ -315,8 +326,8 @@ bool doCalib(const char* title) {   // hold still ~1.6 s: zero offsets + gyro bi
   while (millis() - t0 < 1600) {
     M5Cardputer.update();
     float a[3], g[3];
-    if (M5Cardputer.Imu.getAccel(&a[0], &a[1], &a[2])) {
-      M5Cardputer.Imu.getGyro(&g[0], &g[1], &g[2]); n++;
+    if (M5.Imu.getAccel(&a[0], &a[1], &a[2])) {
+      M5.Imu.getGyro(&g[0], &g[1], &g[2]); n++;
       for (int i = 0; i < 3; i++) { sa[i] += a[i]; sg[i] += g[i]; if (g[i] < mn[i]) mn[i] = g[i]; if (g[i] > mx[i]) mx[i] = g[i]; }
     }
     msgScreen(title, "HOLD STILL...", "", (millis() - t0) / 1600.f);
@@ -335,7 +346,7 @@ void captureAvg(float out[3], int ms) {
   float s[3] = {0, 0, 0}; int n = 0; uint32_t t0 = millis();
   while (millis() - t0 < (uint32_t)ms) {
     M5Cardputer.update(); float a[3];
-    if (M5Cardputer.Imu.getAccel(&a[0], &a[1], &a[2])) { n++; for (int i = 0; i < 3; i++) s[i] += a[i]; }
+    if (M5.Imu.getAccel(&a[0], &a[1], &a[2])) { n++; for (int i = 0; i < 3; i++) s[i] += a[i]; }
     msgScreen("CAPTURING", "HOLD THE TILT", "", (millis() - t0) / (float)ms); delay(4);
   }
   for (int i = 0; i < 3; i++) out[i] = n ? s[i] / n : 0;
@@ -345,7 +356,7 @@ int waitEnter(const char* l1, const char* l2, const char* l3) {   // 1 = enter, 
   const Theme& t = TH[cfg.theme];
   while (true) {
     M5Cardputer.update(); Keys k = readKeys();
-    float a[3] = {0, 0, 1}; M5Cardputer.Imu.getAccel(&a[0], &a[1], &a[2]);
+    float a[3] = {0, 0, 1}; M5.Imu.getAccel(&a[0], &a[1], &a[2]);
     cv.fillSprite(C(t.bg));
     txt(l1, W / 2, 24, C(t.edge), 2, 1); txt(l2, W / 2, 70, C(t.hud), 1, 1); txt(l3, W / 2, 86, C(t.hud), 1, 1);
     const char* nm[3] = {"X", "Y", "Z"};
@@ -424,7 +435,7 @@ void startLevel(int n) { applyAutoCol(n); loadLevel(n); gameActive = true; state
 
 void impact(Ball& b, float s, float nx, float ny) {
   if (s > 70) tick(200 + (int)(s * 2), 12);
-  if (cfg.sparks && s > 110) spawn(b.x - nx * BR, b.y - ny * BR, 4, C(TH[cfg.theme].edge), s * 0.6f);
+  if (cfg.sparks && s > 110) spawn(b.x - nx * BALL_RADIUS, b.y - ny * BALL_RADIUS, 4, C(TH[cfg.theme].edge), s * 0.6f);
 }
 
 void collideWalls(Ball& b) {
@@ -434,14 +445,14 @@ void collideWalls(Ball& b) {
     float rx0 = cc * CS, ry0 = HUDH + rr * CS, rx1 = rx0 + CS, ry1 = ry0 + CS;
     float px = constrain(b.x, rx0, rx1), py = constrain(b.y, ry0, ry1);
     float dx = b.x - px, dy = b.y - py, d2 = dx * dx + dy * dy;
-    if (d2 < BR * BR) {
+    if (d2 < BALL_RADIUS * BALL_RADIUS) {
       float d = sqrtf(d2), nx, ny;
       if (d < 0.0001f) {
         float l = b.x - rx0, rg = rx1 - b.x, t = b.y - ry0, bt = ry1 - b.y, m = fminf(fminf(l, rg), fminf(t, bt));
         if (m == l) { nx = -1; ny = 0; } else if (m == rg) { nx = 1; ny = 0; } else if (m == t) { nx = 0; ny = -1; } else { nx = 0; ny = 1; }
         d = -m;
       } else { nx = dx / d; ny = dy / d; }
-      float pen = BR - d; b.x += nx * pen; b.y += ny * pen;
+      float pen = BALL_RADIUS - d; b.x += nx * pen; b.y += ny * pen;
       float vn = b.vx * nx + b.vy * ny;
       if (vn < 0) { b.vx -= (1 + REST) * vn * nx; b.vy -= (1 + REST) * vn * ny; impact(b, -vn, nx, ny); }
     }
@@ -469,8 +480,8 @@ void updateGame(float dt) {
     for (int i = 0; i < nBall; i++) for (int j = i + 1; j < nBall; j++) {
       if (B[i].st || B[j].st) continue;
       float dx = B[j].x - B[i].x, dy = B[j].y - B[i].y, d2 = dx * dx + dy * dy;
-      if (d2 < 4 * BR * BR && d2 > 0.0001f) {
-        float d = sqrtf(d2), nx = dx / d, ny = dy / d, pen = (2 * BR - d) * 0.5f;
+      if (d2 < 4 * BALL_RADIUS * BALL_RADIUS && d2 > 0.0001f) {
+        float d = sqrtf(d2), nx = dx / d, ny = dy / d, pen = (2 * BALL_RADIUS - d) * 0.5f;
         B[i].x -= nx * pen; B[i].y -= ny * pen; B[j].x += nx * pen; B[j].y += ny * pen;
         float vn = (B[j].vx - B[i].vx) * nx + (B[j].vy - B[i].vy) * ny;
         if (vn < 0) { float m = -(1 + 0.5f) * vn * 0.5f;
@@ -577,7 +588,7 @@ void drawGame() {
       float f = (k + 1) / 9.f;
       cv.fillCircle(b.tx[k], b.ty[k], 1 + (int)(f * 3), C(mixc(t.floor, ((uint32_t)BC[cfg.ball].r << 16) | (BC[cfg.ball].g << 8) | BC[cfg.ball].b, f * 0.45f)));
     }
-    cv.fillCircle(b.x + 2, b.y + 3, (int)(BR * sc), C(mixc(t.floor, 0x000000, 0.55f)));
+    cv.fillCircle(b.x + 2, b.y + 3, (int)(BALL_RADIUS * sc), C(mixc(t.floor, 0x000000, 0.55f)));
     drawBall(b.x, b.y, sc, b.R, cfg.ball, dark);
   }
   for (int i = 0; i < 40; i++) if (P[i].l > 0) cv.fillRect((int)P[i].x, (int)P[i].y, 2, 2, P[i].c);
@@ -769,7 +780,7 @@ void setup() {
   randomSeed(micros());
   memset(&deco, 0, sizeof(deco)); ballIdent(deco);
   for (int i = 0; i < 40; i++) P[i].l = 0;
-  imuOk = M5Cardputer.Imu.isEnabled();
+  imuOk = M5.Imu.isEnabled();
   lastU = micros(); lastR = millis();
   if (!imuOk) state = ST_ERR;
   else {
