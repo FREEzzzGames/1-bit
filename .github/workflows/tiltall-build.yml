@@ -68,7 +68,7 @@ jobs:
           if len(data) > 8 * 1024 * 1024:
               raise SystemExit(f"Merged image too large: {len(data)} bytes")
           if len(data) < 8 * 1024 * 1024:
-              image.write_bytes(data + b"\\xff" * (8 * 1024 * 1024 - len(data)))
+              image.write_bytes(data + b"\xff" * (8 * 1024 * 1024 - len(data)))
           assert image.stat().st_size == 8 * 1024 * 1024
           print(f"Verified merged firmware: {image.stat().st_size} bytes")
           PY
