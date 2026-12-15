@@ -104,8 +104,8 @@ void updateIMU(float dt){
 }
 void updateCursor(){
  // Device tilt maps to a stable 2D grid cursor; keyboard nudges are available too.
- cursorX=(tiltX+1.f)*0.5f*(COLS-1);
- cursorY=(tiltY+1.f)*0.5f*(ROWS-1);
+ cursorX=(tiltX+1.f)*0.5f*(COLS-1)+cursorOffsetX;
+ cursorY=(tiltY+1.f)*0.5f*(ROWS-1)+cursorOffsetY;
  cursorX=constrain(cursorX,0.f,(float)COLS-1);
  cursorY=constrain(cursorY,0.f,(float)ROWS-1);
  int tx=constrain((int)roundf(cursorX),0,COLS-1);
@@ -156,9 +156,13 @@ void drawField(){
   int tx=constrain((int)roundf(cursorX),0,COLS-1),ty=constrain((int)roundf(cursorY),0,ROWS-1);
   int x=px(tx),y=py(ty);drawBubble(x,y,true);
   cv.drawRect(x-7,y-7,15,15,color565(T().accent));
+ }else{
+  int x=px(cellX(target)),y=py(cellY(target));
+  cv.drawCircle(x,y,8,color565(T().accent));cv.drawCircle(x,y,9,color565(scaleRGB(T().accent,0.3f)));
  }
 }
-int filledCount(){int n=0;for(int i=0;i<COUNT;i++)if(cells[i].filled)n++;return n;}\nvoid drawHUD(){
+int filledCount(){int n=0;for(int i=0;i<COUNT;i++)if(cells[i].filled)n++;return n;}
+void drawHUD(){
  cv.fillRect(0,0,W,15,color565(T().bg));
  cv.setTextSize(1);cv.setTextColor(color565(T().accent),color565(T().bg));
  cv.setCursor(5,4);cv.print("FREEzzz / BUBBLE CELLS");
@@ -214,10 +218,10 @@ void handleKeys(){
   else if(ch=='z'||ch=='Z')calibrate();
   else if(ch=='r'||ch=='R'){resetField();}
   else if(ch=='p'||ch=='P')paused=!paused;
-  else if(ch=='a'||ch=='A')cursorX=max(0.f,cursorX-0.5f);
-  else if(ch=='d'||ch=='D')cursorX=min((float)COLS-1,cursorX+0.5f);
-  else if(ch=='w'||ch=='W')cursorY=max(0.f,cursorY-0.5f);
-  else if(ch=='x'||ch=='X')cursorY=min((float)ROWS-1,cursorY+0.5f);
+  else if(ch=='a'||ch=='A')cursorOffsetX=max(-14.f,cursorOffsetX-0.5f);
+  else if(ch=='d'||ch=='D')cursorOffsetX=min(14.f,cursorOffsetX+0.5f);
+  else if(ch=='w'||ch=='W')cursorOffsetY=max(-6.f,cursorOffsetY-0.5f);
+  else if(ch=='x'||ch=='X')cursorOffsetY=min(6.f,cursorOffsetY+0.5f);
  }
 }
 void setup(){
