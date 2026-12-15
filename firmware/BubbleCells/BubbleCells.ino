@@ -31,10 +31,10 @@ void drawBubble(const Bubble&b){
  int x=b.x,y=b.y,r=b.r;uint16_t bc=C(P().bubble),hi=C(P().accent),white=C(0xFFFFFF);
  switch(shape){
  case 0:frame.fillCircle(x,y,r,bc);frame.drawCircle(x-2,y-2,max(1,r/3),hi);frame.drawArc(x,y,r-2,r-2,205,285,white);break;
- case 1:frame.fillRegularPolygon(x,y,6,r,0,bc);frame.drawRegularPolygon(x,y,6,r,0,hi);break;
+ case 1:for(int q=0;q<6;q++){float a=q*1.04719755f-1.5707963f,b=(q+1)*1.04719755f-1.5707963f;int x1=x+cosf(a)*r,y1=y+sinf(a)*r,x2=x+cosf(b)*r,y2=y+sinf(b)*r;frame.fillTriangle(x,y,x1,y1,x2,y2,bc);frame.drawLine(x1,y1,x2,y2,hi);}break;
  case 2:frame.fillRoundRect(x-r,y-r,2*r,2*r,2,bc);frame.drawRoundRect(x-r,y-r,2*r,2*r,2,hi);break;
  case 3:frame.drawCircle(x,y,r,bc);frame.drawCircle(x,y,max(2,r-3),hi);frame.drawPixel(x-r/3,y-r/3,white);break;
- default:frame.fillTriangle(x,y-r,x+r,y,bc);frame.fillTriangle(x+r,y,x,y+r,bc);frame.fillTriangle(x,y+r,x-r,y,bc);frame.fillTriangle(x-r,y,x,y-r,bc);frame.drawLine(x,y-r,x+r,y,hi);frame.drawLine(x+r,y,x,y+r,hi);frame.drawLine(x,y+r,x-r,y,hi);frame.drawLine(x-r,y,x,y-r,hi);break;
+ default:frame.fillTriangle(x,y,x,y-r,x+r,y,bc);frame.fillTriangle(x,y,x+r,y,x,y+r,bc);frame.fillTriangle(x,y,x,y+r,x-r,y,bc);frame.fillTriangle(x,y,x-r,y,x,y-r,bc);frame.drawLine(x,y-r,x+r,y,hi);frame.drawLine(x+r,y,x,y+r,hi);frame.drawLine(x,y+r,x-r,y,hi);frame.drawLine(x-r,y,x,y-r,hi);break;
  }
 }
 void background(){frame.fillScreen(C(P().bg));int ox=tiltX*5,oy=tiltY*5;for(int x=-12;x<SW+12;x+=20)frame.drawFastVLine(x+ox,24,SH-24,C(P().grid));for(int y=24;y<SH;y+=20)frame.drawFastHLine(0,y+oy,SW,C(P().grid));}
