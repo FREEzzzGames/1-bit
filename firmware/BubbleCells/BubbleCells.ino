@@ -1,52 +1,242 @@
 #include <M5Cardputer.h>
 #include <Preferences.h>
 #include <math.h>
-static constexpr int SW=240, SH=135, MAX_BUBBLES=22;
-M5Canvas frame(&M5Cardputer.Display); Preferences prefs;
-struct Palette{const char* name;uint32_t bg,grid,bubble,accent;};
-const Palette palettes[]={
- {"MATRIX",0x020805,0x0B2815,0x00FF75,0x9DFFC1},{"OCEAN",0x020B18,0x0B2B49,0x35C9FF,0xB6F1FF},
- {"VIOLET",0x0B0615,0x2B1744,0xC58AFF,0xF0D8FF},{"EMBER",0x100603,0x3B1A0B,0xFF9A42,0xFFE0A8},
- {"ROSE",0x10040B,0x3A1025,0xFF5C9D,0xFFD0E4},{"MONO",0x050505,0x303030,0xE8F0E9,0xFFFFFF}};
-const int PC=sizeof(palettes)/sizeof(palettes[0]);
-const char* shapes[]={"ROUND","HEX","SQUARE","RING","DIAMOND"};
-struct Bubble{float x,y,vx,vy,r;}; Bubble balls[MAX_BUBBLES];
-int count=15,palette=0,shape=0,bubbleColor=0;bool paused=false,menu=false,imuReady=false;
-const uint32_t bubbleColors[]={0x00FF75,0x35C9FF,0xC58AFF,0xFF9A42,0xFF5C9D,0xE8F0E9,0xFFD84A,0xFF4A4A};
-const char* bubbleColorNames[]={"GREEN","CYAN","VIOLET","AMBER","PINK","WHITE","GOLD","RED"};
-const int BC=sizeof(bubbleColors)/sizeof(bubbleColors[0]);
-float tiltX=0,tiltY=0,zeroX=0,zeroY=0,gyroBias[3]={0,0,0},gravity[3]={0,0,1};bool fusionInit=false;uint32_t lastFrame=0;
-uint16_t C(uint32_t c){return ((c>>8)&0xF800)|((c>>5)&0x07E0)|((c>>3)&0x1F);}
-const Palette& P(){return palettes[palette];}
-void save(){prefs.putUChar("palette",palette);prefs.putUChar("shape",shape);prefs.putUChar("count",count);prefs.putUChar("bcolor",bubbleColor);}
-void spawn(int i){Bubble& b=balls[i];b.r=random(5,11);b.x=random((int)b.r+3,SW-(int)b.r-3);b.y=random(30,SH-(int)b.r-3);b.vx=random(-25,26)*.1f;b.vy=random(-20,21)*.1f;}
-void reset(){for(int i=0;i<count;i++)spawn(i);}
-void calibrate(){float x=0,y=0,z=0,gx=0,gy=0,gz=0;int n=0;for(int i=0;i<45;i++){M5Cardputer.update();float a,b,c,rx,ry,rz;if(M5.Imu.getAccel(&a,&b,&c)){M5.Imu.getGyro(&rx,&ry,&rz);x+=a;y+=b;z+=c;gx+=rx;gy+=ry;gz+=rz;n++;}delay(8);}if(n){zeroX=x/n;zeroY=y/n;gyroBias[0]=gx/n;gyroBias[1]=gy/n;gyroBias[2]=gz/n;gravity[0]=zeroX;gravity[1]=zeroY;gravity[2]=z/n;fusionInit=true;tiltX=tiltY=0;}}
-void readTilt(float dt){float a[3],g[3];if(!M5.Imu.getAccel(&a[0],&a[1],&a[2]))return;M5.Imu.getGyro(&g[0],&g[1],&g[2]);if(!fusionInit){for(int i=0;i<3;i++)gravity[i]=a[i];fusionInit=true;}
- float w0=(g[0]-gyroBias[0])*0.0174533f,w1=(g[1]-gyroBias[1])*0.0174533f,w2=(g[2]-gyroBias[2])*0.0174533f;
- float d0=-(w1*gravity[2]-w2*gravity[1]),d1=-(w2*gravity[0]-w0*gravity[2]),d2=-(w0*gravity[1]-w1*gravity[0]);
- float blend=0.35f/(0.35f+dt);for(int i=0;i<3;i++)gravity[i]=blend*(gravity[i]+(i==0?d0:(i==1?d1:d2))*dt)+(1.f-blend)*a[i];
- float tx=constrain((gravity[0]-zeroX)*1.25f,-1.f,1.f),ty=constrain((gravity[1]-zeroY)*1.25f,-1.f,1.f);float k=1.f-expf(-dt*7.f);tiltX+=(tx-tiltX)*k;tiltY+=(ty-tiltY)*k;}
-void update(float dt){
- float gx=tiltX*260.f,gy=tiltY*260.f;
- for(int i=0;i<count;i++){Bubble& b=balls[i];b.vx+=gx*dt;b.vy+=gy*dt;float d=powf(.985f,dt*60.f);b.vx*=d;b.vy*=d;b.x+=b.vx*dt;b.y+=b.vy*dt;
- if(b.x<b.r+2){b.x=b.r+2;b.vx=fabsf(b.vx)*.72f;}if(b.x>SW-b.r-2){b.x=SW-b.r-2;b.vx=-fabsf(b.vx)*.72f;}
- if(b.y<27+b.r){b.y=27+b.r;b.vy=fabsf(b.vy)*.72f;}if(b.y>SH-b.r-2){b.y=SH-b.r-2;b.vy=-fabsf(b.vy)*.72f;}}
- for(int i=0;i<count;i++)for(int j=i+1;j<count;j++){Bubble&a=balls[i];Bubble&b=balls[j];float dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,m=a.r+b.r;if(d2<m*m&&d2>.01f){float d=sqrtf(d2),nx=dx/d,ny=dy/d,o=(m-d)*.5f;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;float rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel<0){float q=rel*.78f;a.vx+=q*nx;a.vy+=q*ny;b.vx-=q*nx;b.vy-=q*ny;}}}
+
+// BUBBLE CELLS — reference-inspired grid interaction for Cardputer ADV
+// Native display orientation: 240x135, rotation 0.
+// Tilt moves the selector. SPACE grabs/releases a cell.
+
+static constexpr int W=240,H=135,COLS=15,ROWS=7,CELL=15;
+static constexpr int GRID_X=7,GRID_Y=18,COUNT=COLS*ROWS;
+static constexpr uint32_t CFG_MAGIC=0xBC202612;
+
+M5Canvas cv(&M5Cardputer.Display);
+Preferences prefs;
+
+struct Theme { const char* name; uint32_t bg,grid,dim,accent; };
+const Theme themes[]={
+ {"MATRIX",0x010704,0x082415,0x03120A,0x00FF75},
+ {"OCEAN",0x020914,0x0B2944,0x061625,0x38CFFF},
+ {"VIOLET",0x080510,0x28143A,0x12091D,0xC58AFF},
+ {"AMBER",0x0C0602,0x39200A,0x1B0E04,0xFFAA42},
+ {"ROSE",0x10040A,0x391025,0x1D0812,0xFF5C9D},
+ {"MONO",0x030303,0x303030,0x111111,0xE8F0E9}
+};
+const int THEME_N=sizeof(themes)/sizeof(themes[0]);
+struct BubbleColor { const char* name; uint32_t rgb; };
+const BubbleColor colors[]={
+ {"GREEN",0x00FF75},{"CYAN",0x35C9FF},{"VIOLET",0xC58AFF},{"AMBER",0xFF9A42},
+ {"PINK",0xFF5C9D},{"WHITE",0xE8F0E9},{"GOLD",0xFFD84A},{"RED",0xFF4A4A}
+};
+const int COLOR_N=sizeof(colors)/sizeof(colors[0]);
+const char* styles[]={"NEON RING","SOLID","DOUBLE RING","HEX RING"};
+const int STYLE_N=4;
+
+struct Cell { bool filled; };
+Cell cells[COUNT];
+int themeId=0,colorId=0,styleId=0;
+bool paused=false,inMenu=false,dragging=false,imuOk=false;
+int selected=-1,cursorCell=COUNT/2;
+float cursorX=(COLS-1)*0.5f,cursorY=(ROWS-1)*0.5f;
+float accelZero[3]={0,0,1},gyroBias[3]={0,0,0},gravity[3]={0,0,1};
+float tiltX=0,tiltY=0,angleX=0,angleY=0;
+bool fusionReady=false;
+uint32_t lastFrame=0,lastSave=0;
+
+static uint16_t rgb565(uint32_t c){return ((c>>8)&0xF800)|((c>>5)&0x07E0)|((c>>3)&0x1F);}
+static uint32_t scaleRGB(uint32_t c,float k){
+ int r=((c>>16)&255)*k,g=((c>>8)&255)*k,b=(c&255)*k;
+ return (constrain(r,0,255)<<16)|(constrain(g,0,255)<<8)|constrain(b,0,255);
 }
-void drawBubble(const Bubble&b){
- int x=b.x,y=b.y,r=b.r;uint16_t bc=C(bubbleColors[bubbleColor]),hi=C(P().accent),white=C(0xFFFFFF);
- switch(shape){
- case 0:frame.fillCircle(x,y,r,bc);frame.drawCircle(x-2,y-2,max(1,r/3),hi);frame.drawArc(x,y,r-2,r-2,205,285,white);break;
- case 1:for(int q=0;q<6;q++){float a=q*1.04719755f-1.5707963f,b=(q+1)*1.04719755f-1.5707963f;int x1=x+cosf(a)*r,y1=y+sinf(a)*r,x2=x+cosf(b)*r,y2=y+sinf(b)*r;frame.fillTriangle(x,y,x1,y1,x2,y2,bc);frame.drawLine(x1,y1,x2,y2,hi);}break;
- case 2:frame.fillRoundRect(x-r,y-r,2*r,2*r,2,bc);frame.drawRoundRect(x-r,y-r,2*r,2*r,2,hi);break;
- case 3:frame.drawCircle(x,y,r,bc);frame.drawCircle(x,y,max(2,r-3),hi);frame.drawPixel(x-r/3,y-r/3,white);break;
- default:frame.fillTriangle(x,y,x,y-r,x+r,y,bc);frame.fillTriangle(x,y,x+r,y,x,y+r,bc);frame.fillTriangle(x,y,x,y+r,x-r,y,bc);frame.fillTriangle(x,y,x-r,y,x,y-r,bc);frame.drawLine(x,y-r,x+r,y,hi);frame.drawLine(x+r,y,x,y+r,hi);frame.drawLine(x,y+r,x-r,y,hi);frame.drawLine(x-r,y,x,y-r,hi);break;
+static uint16_t color565(uint32_t c){return rgb565(c);}
+const Theme& T(){return themes[themeId];}
+int indexOf(int x,int y){return y*COLS+x;}
+int cellX(int i){return i%COLS;}
+int cellY(int i){return i/COLS;}
+int px(int x){return GRID_X+x*CELL+CELL/2;}
+int py(int y){return GRID_Y+y*CELL+CELL/2;}
+
+void saveSettings(){
+ prefs.putUChar("theme",themeId);prefs.putUChar("color",colorId);
+ prefs.putUChar("style",styleId);
+}
+void resetField(){for(int i=0;i<COUNT;i++)cells[i].filled=true;dragging=false;selected=-1;}
+void loadSettings(){
+ themeId=prefs.getUChar("theme",0);colorId=prefs.getUChar("color",0);styleId=prefs.getUChar("style",0);
+ if(themeId>=THEME_N)themeId=0;if(colorId>=COLOR_N)colorId=0;if(styleId>=STYLE_N)styleId=0;
+}
+void calibrate(){
+ float sa[3]={0,0,0},sg[3]={0,0,0};int n=0;uint32_t t0=millis();
+ while(millis()-t0<1100){
+  M5Cardputer.update();float a[3],g[3];
+  if(M5.Imu.getAccel(&a[0],&a[1],&a[2])){
+   M5.Imu.getGyro(&g[0],&g[1],&g[2]);n++;
+   for(int i=0;i<3;i++){sa[i]+=a[i];sg[i]+=g[i];}
+  }
+  delay(4);
+ }
+ if(n>10){
+  for(int i=0;i<3;i++){accelZero[i]=sa[i]/n;gyroBias[i]=sg[i]/n;gravity[i]=accelZero[i];}
+  fusionReady=true;angleX=angleY=tiltX=tiltY=0;
  }
 }
-void background(){frame.fillScreen(C(P().bg));int ox=tiltX*5,oy=tiltY*5;for(int x=-12;x<SW+12;x+=20)frame.drawFastVLine(x+ox,24,SH-24,C(P().grid));for(int y=24;y<SH;y+=20)frame.drawFastHLine(0,y+oy,SW,C(P().grid));}
-void hud(){frame.fillRect(0,0,SW,22,C(P().bg));frame.drawFastHLine(0,22,SW,C(P().bubble));frame.setTextSize(1);frame.setTextColor(C(P().accent),C(P().bg));frame.setCursor(5,7);frame.print("BUBBLE CELLS");frame.setTextColor(C(P().bubble),C(P().bg));frame.setCursor(150,7);frame.printf("%s %02d",P().name,count);if(paused){frame.fillRect(82,54,76,25,C(P().bg));frame.drawRect(82,54,76,25,C(P().accent));frame.setCursor(99,63);frame.print("PAUSED");}}
-void drawMenu(){frame.fillScreen(C(P().bg));frame.setTextColor(C(P().bubble),C(P().bg));frame.setTextSize(2);frame.setCursor(42,12);frame.print("BUBBLE CELLS");frame.setTextSize(1);frame.setTextColor(C(P().accent),C(P().bg));frame.setCursor(27,43);frame.printf("BUBBLES : %02d",count);frame.setCursor(27,58);frame.printf("SHAPE : %s",shapes[shape]);frame.setCursor(27,73);frame.printf("BACKGROUND: %s",P().name);frame.setCursor(27,88);frame.printf("BUBBLE COLOR: %s",bubbleColorNames[bubbleColor]);frame.setCursor(27,103);frame.printf("IMU : %s",imuReady?"READY":"NOT FOUND");frame.drawFastHLine(20,112,200,C(P().grid));frame.setCursor(13,121);frame.print("ENTER PLAY  C COLOR  S SHAPE  B BG");}
-void keys(){auto k=M5Cardputer.Keyboard.keysState();if(!M5Cardputer.Keyboard.isChange()||!M5Cardputer.Keyboard.isPressed())return;if(k.enter){menu=!menu;paused=false;return;}for(char ch:k.word){if(ch=='c'||ch=='C')bubbleColor=(bubbleColor+1)%BC;else if(ch=='s'||ch=='S')shape=(shape+1)%5;else if(ch=='b'||ch=='B')palette=(palette+1)%PC;else if(ch=='z'||ch=='Z')calibrate();else if(ch=='r'||ch=='R')reset();else if(ch==' ')paused=!paused;else if(ch=='+'||ch=='='){if(count<MAX_BUBBLES){count++;spawn(count-1);}}else if(ch=='-'||ch=='_'){if(count>6)count--;}else if(ch==96)menu=!menu;save();}}
-void setup(){auto cfg=M5.config();M5Cardputer.begin(cfg,true);M5Cardputer.Display.setRotation(0);M5Cardputer.Display.setBrightness(150);frame.setColorDepth(16);if(!frame.createSprite(SW,SH)){M5Cardputer.Display.fillScreen(TFT_RED);while(true)delay(1000);}frame.setFont(&fonts::Font0);prefs.begin("bubcells",false);palette=prefs.getUChar("palette",0);shape=prefs.getUChar("shape",0);count=constrain(prefs.getUChar("count",15),6,MAX_BUBBLES);if(palette>=PC)palette=0;if(shape>=5)shape=0;bubbleColor=prefs.getUChar("bcolor",0);if(bubbleColor>=BC)bubbleColor=0;randomSeed(esp_random());reset();imuReady=M5.Imu.isEnabled();if(imuReady){delay(250);calibrate();}}
-void loop(){M5Cardputer.update();keys();uint32_t now=millis();float dt=(now-lastFrame)*.001f;if(dt<.001f)dt=.001f;if(dt>.05f)dt=.05f;lastFrame=now;if(imuReady)readTilt(dt);if(menu)drawMenu();else{if(!paused)update(dt);background();for(int i=0;i<count;i++)drawBubble(balls[i]);hud();frame.setTextColor(C(P().accent),C(P().bg));frame.setCursor(5,SH-10);frame.print("TILT FLOW  Z ZERO  SPACE HOLD");}frame.pushSprite(0,0);delay(1);}
+void updateIMU(float dt){
+ float a[3],g[3];if(!M5.Imu.getAccel(&a[0],&a[1],&a[2]))return;
+ M5.Imu.getGyro(&g[0],&g[1],&g[2]);
+ if(!fusionReady){for(int i=0;i<3;i++)gravity[i]=a[i];fusionReady=true;}
+ // Complementary accelerometer/gyroscope fusion, same vector convention as TiltAll.
+ float w0=(g[0]-gyroBias[0])*0.0174533f;
+ float w1=(g[1]-gyroBias[1])*0.0174533f;
+ float w2=(g[2]-gyroBias[2])*0.0174533f;
+ float d0=-(w1*gravity[2]-w2*gravity[1]);
+ float d1=-(w2*gravity[0]-w0*gravity[2]);
+ float d2=-(w0*gravity[1]-w1*gravity[0]);
+ float al=0.35f/(0.35f+dt);
+ gravity[0]=al*(gravity[0]+d0*dt)+(1-al)*a[0];
+ gravity[1]=al*(gravity[1]+d1*dt)+(1-al)*a[1];
+ gravity[2]=al*(gravity[2]+d2*dt)+(1-al)*a[2];
+ // Zero is the calibrated horizontal pose. ±25 degrees span the board.
+ float ax=asinf(constrain(gravity[0]-accelZero[0],-1.f,1.f))*57.29578f;
+ float ay=asinf(constrain(gravity[1]-accelZero[1],-1.f,1.f))*57.29578f;
+ float k=dt/(0.09f+dt);angleX+=k*(ax-angleX);angleY+=k*(ay-angleY);
+ tiltX=constrain(angleX/25.f,-1.f,1.f);
+ tiltY=constrain(angleY/25.f,-1.f,1.f);
+}
+void updateCursor(){
+ // Device tilt maps to a stable 2D grid cursor; keyboard nudges are available too.
+ cursorX=(tiltX+1.f)*0.5f*(COLS-1);
+ cursorY=(tiltY+1.f)*0.5f*(ROWS-1);
+ cursorX=constrain(cursorX,0.f,(float)COLS-1);
+ cursorY=constrain(cursorY,0.f,(float)ROWS-1);
+ int tx=constrain((int)roundf(cursorX),0,COLS-1);
+ int ty=constrain((int)roundf(cursorY),0,ROWS-1);
+ cursorCell=indexOf(tx,ty);
+}
+void drawGlowRing(int x,int y,int r,uint32_t base){
+ uint16_t c1=color565(scaleRGB(base,0.12f)),c2=color565(scaleRGB(base,0.28f));
+ uint16_t c3=color565(scaleRGB(base,0.62f)),c4=color565(base);
+ cv.drawCircle(x,y,r+3,c1);cv.drawCircle(x,y,r+2,c2);
+ cv.drawCircle(x,y,r+1,c3);cv.drawCircle(x,y,r,c4);
+}
+void drawHex(int x,int y,int r,uint16_t c){
+ int vx[6],vy[6];for(int i=0;i<6;i++){float a=i*1.04719755f-1.5707963f;vx[i]=x+cosf(a)*r;vy[i]=y+sinf(a)*r;}
+ for(int i=0;i<6;i++)cv.drawLine(vx[i],vy[i],vx[(i+1)%6],vy[(i+1)%6],c);
+}
+void drawBubble(int x,int y,bool moving=false){
+ uint32_t base=colors[colorId].rgb;int r=5;
+ if(styleId==0){drawGlowRing(x,y,r,base);}
+ else if(styleId==1){
+  cv.fillCircle(x,y,r,color565(scaleRGB(base,0.24f)));
+  cv.drawCircle(x,y,r,color565(base));cv.drawPixel(x-2,y-2,color565(0xFFFFFF));
+ }else if(styleId==2){
+  drawGlowRing(x,y,r,base);cv.drawCircle(x,y,2,color565(scaleRGB(base,0.65f)));
+ }else{
+  uint16_t c=color565(base);drawHex(x,y,6,color565(scaleRGB(base,0.15f)));drawHex(x,y,5,c);
+ }
+ if(moving){cv.drawCircle(x,y,8,color565(T().accent));cv.drawCircle(x,y,9,color565(scaleRGB(T().accent,0.35f)));}
+}
+void drawBackground(){
+ cv.fillSprite(color565(T().bg));
+ // Restrained Matrix-like code traces in the margins and behind the grid.
+ for(int x=5;x<W;x+=31){
+  int yy=(millis()/95+x*13)%H;
+  cv.drawFastVLine(x,yy,7,color565(T().dim));
+  cv.drawPixel(x,yy+9,color565(T().grid));
+ }
+ for(int y=GRID_Y-3;y<GRID_Y+ROWS*CELL+2;y+=CELL)cv.drawFastHLine(2,y,W-4,color565(T().dim));
+}
+void drawField(){
+ int target=cursorCell;
+ for(int y=0;y<ROWS;y++)for(int x=0;x<COLS;x++){
+  int i=indexOf(x,y);if(!cells[i].filled)continue;
+  if(dragging&&i==selected)continue;
+  drawBubble(px(x),py(y),!dragging&&i==target);
+ }
+ if(dragging&&selected>=0){
+  int tx=constrain((int)roundf(cursorX),0,COLS-1),ty=constrain((int)roundf(cursorY),0,ROWS-1);
+  int x=px(tx),y=py(ty);drawBubble(x,y,true);
+  cv.drawRect(x-7,y-7,15,15,color565(T().accent));
+ }
+}
+void drawHUD(){
+ cv.fillRect(0,0,W,15,color565(T().bg));
+ cv.setTextSize(1);cv.setTextColor(color565(T().accent),color565(T().bg));
+ cv.setCursor(5,4);cv.print("FREEzzz / BUBBLE CELLS");
+ cv.setTextColor(color565(colors[colorId].rgb),color565(T().bg));
+ cv.setCursor(181,4);cv.printf("%s",colors[colorId].name);
+ cv.drawFastHLine(4,15,W-8,color565(T().grid));
+ cv.fillRect(0,124,W,11,color565(T().bg));
+ cv.setTextColor(color565(T().accent),color565(T().bg));cv.setCursor(5,127);
+ if(paused)cv.print("PAUSED  P RESUME");
+ else if(dragging)cv.print("TILT TO MOVE  SPACE DROP");
+ else cv.print("TILT SELECT  SPACE GRAB");
+ cv.setTextColor(color565(T().grid),color565(T().bg));cv.setCursor(190,127);
+ cv.printf("%02d/%02d",COUNT-(int)0,COUNT);
+}
+void drawMenu(){
+ cv.fillSprite(color565(T().bg));cv.setTextSize(2);cv.setTextColor(color565(T().accent));
+ cv.setCursor(34,8);cv.print("BUBBLE CELLS");
+ cv.setTextSize(1);cv.setTextColor(color565(T().grid));
+ cv.setCursor(28,37);cv.printf("BACKGROUND  B  %s",T().name);
+ cv.setCursor(28,53);cv.printf("BUBBLE COLOR C  %s",colors[colorId].name);
+ cv.setCursor(28,69);cv.printf("CELL STYLE   S  %s",styles[styleId]);
+ cv.setCursor(28,85);cv.printf("IMU          %s",imuOk?"READY":"NOT FOUND");
+ cv.setCursor(28,101);cv.print("Z CALIBRATE   R RESET FIELD");
+ cv.drawFastHLine(20,116,200,color565(T().grid));
+ cv.setCursor(17,123);cv.print("ENTER BACK   SPACE GRAB / DROP");
+}
+void cycleTheme(){themeId=(themeId+1)%THEME_N;saveSettings();}
+void cycleColor(){colorId=(colorId+1)%COLOR_N;saveSettings();}
+void cycleStyle(){styleId=(styleId+1)%STYLE_N;saveSettings();}
+void dropCell(){
+ if(selected<0)return;
+ int tx=constrain((int)roundf(cursorX),0,COLS-1),ty=constrain((int)roundf(cursorY),0,ROWS-1);
+ int dst=indexOf(tx,ty);
+ if(dst!=selected){
+  bool tmp=cells[dst].filled;cells[dst].filled=cells[selected].filled;cells[selected].filled=tmp;
+ }
+ dragging=false;selected=-1;
+}
+void toggleGrab(){
+ if(!dragging){
+  if(cursorCell>=0&&cursorCell<COUNT&&cells[cursorCell].filled){selected=cursorCell;dragging=true;}
+ }else dropCell();
+}
+void handleKeys(){
+ if(!M5Cardputer.Keyboard.isChange()||!M5Cardputer.Keyboard.isPressed())return;
+ auto k=M5Cardputer.Keyboard.keysState();
+ if(k.enter){inMenu=!inMenu;return;}
+ for(char ch:k.word){
+  if(ch==' '){toggleGrab();}
+  else if(ch=='c'||ch=='C')cycleColor();
+  else if(ch=='b'||ch=='B')cycleTheme();
+  else if(ch=='s'||ch=='S')cycleStyle();
+  else if(ch=='z'||ch=='Z')calibrate();
+  else if(ch=='r'||ch=='R'){resetField();}
+  else if(ch=='p'||ch=='P')paused=!paused;
+  else if(ch=='a'||ch=='A')cursorX=max(0.f,cursorX-0.5f);
+  else if(ch=='d'||ch=='D')cursorX=min((float)COLS-1,cursorX+0.5f);
+  else if(ch=='w'||ch=='W')cursorY=max(0.f,cursorY-0.5f);
+  else if(ch=='x'||ch=='X')cursorY=min((float)ROWS-1,cursorY+0.5f);
+ }
+}
+void setup(){
+ auto cfg=M5.config();M5Cardputer.begin(cfg,true);
+ M5Cardputer.Display.setRotation(0);M5Cardputer.Display.setBrightness(150);
+ cv.setColorDepth(16);if(!cv.createSprite(W,H)){M5Cardputer.Display.fillScreen(TFT_RED);while(true)delay(1000);}
+ cv.setFont(&fonts::Font0);prefs.begin("bubblegrid",false);loadSettings();resetField();
+ imuOk=M5.Imu.isEnabled();if(imuOk){delay(250);calibrate();}
+}
+void loop(){
+ M5Cardputer.update();handleKeys();
+ uint32_t now=millis();float dt=(now-lastFrame)*0.001f;
+ if(dt<0.001f)dt=0.001f;if(dt>0.05f)dt=0.05f;lastFrame=now;
+ if(imuOk&&!paused&&!inMenu)updateIMU(dt);
+ if(!paused&&!inMenu)updateCursor();
+ if(inMenu)drawMenu();
+ else{
+  drawBackground();if(!paused)drawField();else{drawField();cv.drawRect(88,52,64,24,color565(T().accent));cv.setTextColor(color565(T().accent));cv.setCursor(103,60);cv.print("PAUSED");}
+  drawHUD();
+ }
+ cv.pushSprite(0,0);delay(8);
+}
