@@ -22,7 +22,11 @@ void save(){prefs.putUChar("palette",palette);prefs.putUChar("shape",shape);pref
 void spawn(int i){Bubble& b=balls[i];b.r=random(5,11);b.x=random((int)b.r+3,SW-(int)b.r-3);b.y=random(30,SH-(int)b.r-3);b.vx=random(-25,26)*.1f;b.vy=random(-20,21)*.1f;}
 void reset(){for(int i=0;i<count;i++)spawn(i);}
 void calibrate(){float x=0,y=0,z=0,gx=0,gy=0,gz=0;int n=0;for(int i=0;i<45;i++){M5Cardputer.update();float a,b,c,rx,ry,rz;if(M5.Imu.getAccel(&a,&b,&c)){M5.Imu.getGyro(&rx,&ry,&rz);x+=a;y+=b;z+=c;gx+=rx;gy+=ry;gz+=rz;n++;}delay(8);}if(n){zeroX=x/n;zeroY=y/n;gyroBias[0]=gx/n;gyroBias[1]=gy/n;gyroBias[2]=gz/n;gravity[0]=zeroX;gravity[1]=zeroY;gravity[2]=z/n;fusionInit=true;tiltX=tiltY=0;}}
-void readTilt(float dt){float a[3],g[3];if(!M5.Imu.getAccel(&a[0],&a[1],&a[2]))return;M5.Imu.getGyro(&g[0],&g[1],&g[2]);if(!fusionInit){for(int i=0;i<3;i++)gravity[i]=a[i];fusionInit=true;}\n float w0=(g[0]-gyroBias[0])*0.0174533f,w1=(g[1]-gyroBias[1])*0.0174533f,w2=(g[2]-gyroBias[2])*0.0174533f;\n float d0=-(w1*gravity[2]-w2*gravity[1]),d1=-(w2*gravity[0]-w0*gravity[2]),d2=-(w0*gravity[1]-w1*gravity[0]);\n float blend=0.35f/(0.35f+dt);for(int i=0;i<3;i++)gravity[i]=blend*(gravity[i]+(i==0?d0:(i==1?d1:d2))*dt)+(1.f-blend)*a[i];\n float tx=constrain((gravity[0]-zeroX)*1.25f,-1.f,1.f),ty=constrain((gravity[1]-zeroY)*1.25f,-1.f,1.f);float k=1.f-expf(-dt*7.f);tiltX+=(tx-tiltX)*k;tiltY+=(ty-tiltY)*k;}
+void readTilt(float dt){float a[3],g[3];if(!M5.Imu.getAccel(&a[0],&a[1],&a[2]))return;M5.Imu.getGyro(&g[0],&g[1],&g[2]);if(!fusionInit){for(int i=0;i<3;i++)gravity[i]=a[i];fusionInit=true;}
+ float w0=(g[0]-gyroBias[0])*0.0174533f,w1=(g[1]-gyroBias[1])*0.0174533f,w2=(g[2]-gyroBias[2])*0.0174533f;
+ float d0=-(w1*gravity[2]-w2*gravity[1]),d1=-(w2*gravity[0]-w0*gravity[2]),d2=-(w0*gravity[1]-w1*gravity[0]);
+ float blend=0.35f/(0.35f+dt);for(int i=0;i<3;i++)gravity[i]=blend*(gravity[i]+(i==0?d0:(i==1?d1:d2))*dt)+(1.f-blend)*a[i];
+ float tx=constrain((gravity[0]-zeroX)*1.25f,-1.f,1.f),ty=constrain((gravity[1]-zeroY)*1.25f,-1.f,1.f);float k=1.f-expf(-dt*7.f);tiltX+=(tx-tiltX)*k;tiltY+=(ty-tiltY)*k;}
 void update(float dt){
  float gx=tiltX*260.f,gy=tiltY*260.f;
  for(int i=0;i<count;i++){Bubble& b=balls[i];b.vx+=gx*dt;b.vy+=gy*dt;float d=powf(.985f,dt*60.f);b.vx*=d;b.vy*=d;b.x+=b.vx*dt;b.y+=b.vy*dt;
