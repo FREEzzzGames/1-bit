@@ -37,7 +37,7 @@ Cell cells[COUNT];
 int themeId=0,colorId=0,styleId=0;
 bool paused=false,inMenu=false,dragging=false,imuOk=false;
 int selected=-1,cursorCell=COUNT/2;
-float cursorX=(COLS-1)*0.5f,cursorY=(ROWS-1)*0.5f;
+float cursorX=(COLS-1)*0.5f,cursorY=(ROWS-1)*0.5f,cursorOffsetX=0,cursorOffsetY=0;
 float accelZero[3]={0,0,1},gyroBias[3]={0,0,0},gravity[3]={0,0,1};
 float tiltX=0,tiltY=0,angleX=0,angleY=0;
 bool fusionReady=false;
@@ -158,7 +158,7 @@ void drawField(){
   cv.drawRect(x-7,y-7,15,15,color565(T().accent));
  }
 }
-void drawHUD(){
+int filledCount(){int n=0;for(int i=0;i<COUNT;i++)if(cells[i].filled)n++;return n;}\nvoid drawHUD(){
  cv.fillRect(0,0,W,15,color565(T().bg));
  cv.setTextSize(1);cv.setTextColor(color565(T().accent),color565(T().bg));
  cv.setCursor(5,4);cv.print("FREEzzz / BUBBLE CELLS");
@@ -171,7 +171,7 @@ void drawHUD(){
  else if(dragging)cv.print("TILT TO MOVE  SPACE DROP");
  else cv.print("TILT SELECT  SPACE GRAB");
  cv.setTextColor(color565(T().grid),color565(T().bg));cv.setCursor(190,127);
- cv.printf("%02d/%02d",COUNT-(int)0,COUNT);
+ cv.printf("%02d/%02d",filledCount(),COUNT);
 }
 void drawMenu(){
  cv.fillSprite(color565(T().bg));cv.setTextSize(2);cv.setTextColor(color565(T().accent));
