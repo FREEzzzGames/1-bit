@@ -1,0 +1,42 @@
+name: MINIGOLF - Cardputer ADV
+on:
+  push:
+    branches: [build/minigolf-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the 81 holes, modes, physics, gyro and both display layouts
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 tools/minigolf_test.cpp -o /tmp/minigolf
+          /tmp/minigolf
+          grep -F 'M5Cardputer.Display.setRotation(0);' firmware/MiniGolf/Device.h
+          test "$(grep -h 'setRotation(' firmware/MiniGolf/*.{h,ino} | wc -l)" = 1
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32-S3 board support and M5Stack libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Build for Cardputer ADV, 8 MB
+        run: |
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/MiniGolf firmware/MiniGolf
+      - name: Verify the M5Launcher application
+        run: |
+          cp build/MiniGolf/MiniGolf.ino.bin FREEzzz-MINIGOLF-ADV.bin
+          python3 tools/minigolf_verify.py FREEzzz-MINIGOLF-ADV.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzz-MINIGOLF-ADV
+          path: FREEzzz-MINIGOLF-ADV.bin
+          if-no-files-found: error
+          retention-days: 60
