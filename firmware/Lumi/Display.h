@@ -148,7 +148,7 @@ struct Panel:Studio{
             if(p.stage==3)center(194,forms[p.kind],honey);
             else{
                 snprintf(s,sizeof(s),"%d/%d XP   %u/%d МИН",bound(int(p.xp),0,p.stage==1?24:90),p.stage==1?24:90,
-                         unsigned(bound(p.seconds/60,0u,p.stage==1?5u:25u)),p.stage==1?5:25);
+                         bound<unsigned>(p.seconds/60,0u,p.stage==1?5u:25u),p.stage==1?5:25);
                 center(194,s,honey);
             }
         }else{
