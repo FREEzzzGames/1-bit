@@ -22,8 +22,8 @@ static const uint8_t volume[]={0,32,63,103,158};
 
 uint32_t buttons(){
     auto& k=M5Cardputer.Keyboard.keysState();
-    uint32_t result=(k.enter?uint32_t(OK):0u)|(k.space?uint32_t(Fire):0u);
-    if(k.backspace)result|=Exit;
+    uint32_t result=(k.enter?uint32_t(AcceptKey):0u)|(k.space?uint32_t(Fire):0u);
+    if(k.del)result|=Exit;
     if(M5Cardputer.BtnA.isPressed())result|=Fire;
     for(char c:k.word){
         if(c>='A'&&c<='Z')c+='a'-'A';

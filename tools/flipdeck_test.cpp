@@ -38,7 +38,7 @@ static void screens(){
     for(int i=0;i<10;++i){
         game.id=i;game.colors();waitSteps(58);
         picture("menu",i);
-        tap(OK);assert(game.page==Play);
+        tap(AcceptKey);assert(game.page==Play);
         if(i<5){
             for(int j=0;j<39;j++)game.tick({Fire});
             game.tick({});

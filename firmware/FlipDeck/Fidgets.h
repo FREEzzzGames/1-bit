@@ -5,12 +5,12 @@ namespace flip {
 struct Pops {
     int col=2,row=3,level=1,left=35,star=0,cool=0,repeat=0,ring=0;
     uint8_t popped[35]{};
-    bool held=false;
+
     V pos(int i)const{return {19.f+24*(i%5),46.f+24*(i/5)};}
     void tick(Session& s,const Input& in){
         if(!left){
             if(--cool<=0){
-                ++level;left=35;memset(popped,0,sizeof(popped));star=s.rng.pick(35);held=false;
+                ++level;left=35;memset(popped,0,sizeof(popped));star=s.rng.pick(35);
             }
             return;
         }
@@ -27,7 +27,7 @@ struct Pops {
         }
         if(in.shake&&!cool){star=s.rng.pick(35);while(popped[star])star=(star+1)%35;cool=24;}
         int i=row*5+col;
-        if(!popped[i]&&in.on(Fire|OK)){
+        if(!popped[i]&&in.on(Fire|AcceptKey)){
             bool bonus=i==star;popped[i]=18;--left;ring=17;
             s.gain(bonus?35:10,pos(i),bonus?gold:s.a,bonus?1110:290+row*58+col*13,bonus?16:6);
             if(!left){s.gain(140,{67,120},s.b,1420,24);cool=78;}
@@ -75,7 +75,7 @@ struct Spin {
         if(in.shake&&!limit){rate+=15;limit=66;s.event(650,55,s.b);}
         wind+=(in.wind-wind)*.1f;
         rate+=step*(bound((fabsf(in.twist)-39.f)*.21f,0.f,86.f)+wind*104);
-        rate=bound(rate*(in.on(Fire|OK)?.935f:.9964f)-.005f,0.f,120.f);
+        rate=bound(rate*(in.on(Fire|AcceptKey)?.935f:.9964f)-.005f,0.f,120.f);
         angle+=rate*step;
         if(angle>=tau){
             angle-=tau;turns+=1;
@@ -145,7 +145,7 @@ struct Maze {
     }
     void tick(Session& s,const Input& in){
         if(win>0){if(--win==0)build(s.rng);return;}
-        ++clock;float drag=in.on(Fire|OK)?.80f:.965f;
+        ++clock;float drag=in.on(Fire|AcceptKey)?.80f:.965f;
         v=(v+V{in.dx(),in.dy()}*(step*483))*drag;
         p=p+v*step;
         for(int i=0;i<n;++i){
@@ -213,7 +213,7 @@ struct Glass {
     }
     void tick(Session& s,const Input& in){
         if(win>0){if(--win==0)fill(s.rng);return;}
-        if(in.hit(Fire|OK)){
+        if(in.hit(Fire|AcceptKey)){
             closed=!closed;s.event(closed?320:600,38,s.b);
         }
         if(in.shake||in.hit(Flip)){stir=28;s.event(180,45,s.a);}

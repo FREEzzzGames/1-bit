@@ -199,7 +199,7 @@ struct Tables {
         for(auto& v:anim)if(v>0)--v;
         if(wait>0){--wait;return;}
         if(serve){
-            if(in.on(Fire|OK)){
+            if(in.on(Fire|AcceptKey)){
                 drawn=true;charge=bound(charge+1,1,72);
             }else if(drawn)launch(s);
         }else{
@@ -233,7 +233,7 @@ struct Tables {
         for(int sub=0;sub<2;++sub){
             constexpr float dt=step*.5f;
             for(int k=0;k<2;k++){
-                bool active=in.on(k?Right:Left)||(!serve&&in.on(Fire|OK));
+                bool active=in.on(k?Right:Left)||(!serve&&in.on(Fire|AcceptKey));
                 float da=bound((active?-.59f:.42f)-arm[k],-17*dt,10*dt);
                 omega[k]=da/dt;arm[k]+=da;
             }

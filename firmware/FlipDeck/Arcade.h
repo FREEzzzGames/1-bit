@@ -82,7 +82,7 @@ struct Arcade {
         options(in);
         if(!settings.imu||!sense){in.x=in.y=in.twist=0;in.shake=false;}
         if(page==Guide){
-            if(in.hit(Help|Exit|OK|Fire|Pause)){page=prior;message=0;}
+            if(in.hit(Help|Exit|AcceptKey|Fire|Pause)){page=prior;message=0;}
             if(s.flash)--s.flash;
             return;
         }
@@ -95,7 +95,7 @@ struct Arcade {
                 id=(id+(in.hit(Left|Up)?9:1))%10;
                 colors();s.event(350+id*57,36,s.a);blink=0;message=0;
             }
-            if(in.hit(Fire|OK))start(id);
+            if(in.hit(Fire|AcceptKey))start(id);
             else for(int i=0;i<10;++i)if(in.hit(Key1<<i)){start(i);break;}
             return;
         }
@@ -103,10 +103,10 @@ struct Arcade {
         if(in.hit(Reset)){start(id);return;}
         if(page==End){
             if(s.flash>0)--s.flash;
-            if(blink>48&&in.hit(Fire|OK))start(id);
+            if(blink>48&&in.hit(Fire|AcceptKey))start(id);
             return;
         }
-        if(in.hit(Pause)||(page==Paused&&in.hit(Fire|OK))){
+        if(in.hit(Pause)||(page==Paused&&in.hit(Fire|AcceptKey))){
             page=page==Paused?Play:Paused;s.mic=false;
             if(page==Paused)record();
             s.event(405,48,s.b);return;

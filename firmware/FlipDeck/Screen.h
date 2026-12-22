@@ -17,7 +17,6 @@ constexpr Colors palettes[]={{red,cyan},{gold,red},{lilac,cyan},{pink,mint},{min
                               {pink,cyan},{cyan,gold},{mint,lilac},{gold,pink},{lilac,mint}};
 template<class T> inline T bound(T a,T lo,T hi){return a<lo?lo:a>hi?hi:a;}
 inline int ir(float a){return int(a+0.5f);}
-inline float sq(float a){return a*a;}
 inline Ink dim(Ink c,int n){
     uint32_t v=(c|(uint32_t(c)<<16))&0x07E0F81F;
     v=((v*uint32_t(bound(n,0,32)))>>5)&0x07E0F81F;

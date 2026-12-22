@@ -135,7 +135,7 @@ static void checks(){
         tap(Pause);tap(Reset);assert(game.page==Play);
         tap(Exit);assert(game.page==Menu);
     }
-    constexpr uint32_t controls[]={0,Left,Right,Up,Down,Fire,Fire|Left,Fire|Right,OK};
+    constexpr uint32_t controls[]={0,Left,Right,Up,Down,Fire,Fire|Left,Fire|Right,AcceptKey};
     for(int i=0;i<10;++i){
         game.start(i);uint32_t prev=0;
         for(int j=0;j<12000;++j){

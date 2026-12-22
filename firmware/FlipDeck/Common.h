@@ -3,7 +3,7 @@
 
 namespace flip {
 enum Key : uint32_t {
-    Left=1, Right=2, Up=4, Down=8, Fire=16, OK=32, Exit=64, Pause=128,
+    Left=1, Right=2, Up=4, Down=8, Fire=16, AcceptKey=32, Exit=64, Pause=128,
     Reset=256, Color=512, Sound=1024, Cal=2048, Help=4096, Light=8192,
     Tilt=16384, Axis=32768, Voice=65536, Led=131072, Flip=262144,
     Key1=1UL<<20
