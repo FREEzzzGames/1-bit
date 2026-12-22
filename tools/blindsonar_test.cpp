@@ -99,7 +99,7 @@ static int advanceOne(){
     }
     return 0;
 }
-static int compassReading(){return game.dive.degrees()/90;}
+static int compassReading(){return game.dive.courseDegrees()/90;}
 static void face(int wanted){
     int turn=wrap(wanted-compassReading(),4);
     if(!turn)return;

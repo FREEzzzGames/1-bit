@@ -28,7 +28,7 @@ struct Dive {
         return (hull==3||moves<=map.par+2)?2:1;
     }
     float progress()const{return duration>0?smooth(bound(float(age)/duration,0.f,1.f)):0;}
-    int degrees()const{
+    int courseDegrees()const{
         float fraction=act==Turning?turnBy*progress():0;
         return wrap(rounded(90*(heading+fraction)),360);
     }

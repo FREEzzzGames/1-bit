@@ -240,7 +240,7 @@ inline void configScreen(Screen& b,const Arcade& g,Ink a){
 inline void Arcade::render(Screen& b,Input)const{
     Ink a=tint[settings.theme];
     if(page==Play){
-        compassFeed(b,dive.degrees(),frame,a);
+        compassFeed(b,dive.courseDegrees(),frame,a);
         if(mode==Crew)return;
         soloPanel(b,*this,a);
     }else{
