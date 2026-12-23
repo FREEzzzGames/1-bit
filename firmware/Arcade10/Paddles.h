@@ -4,7 +4,11 @@ namespace arcade {
 struct Ball {
     float x=67,y=185,vx=0,vy=0;
     bool alive=false;
-    V trail[6]={};
+    V trail[6];
+    void reset(float cx=67,float cy=185,float sx=0,float sy=0,bool active=false){
+        x=cx;y=cy;vx=sx;vy=sy;alive=active;
+        for(auto& p:trail){p.x=0;p.y=0;}
+    }
     void trace(){
         for(int i=5;i>0;--i)trail[i]=trail[i-1];
         trail[0]={x,y};
@@ -28,12 +32,12 @@ struct Breakout {
     bool serve=true;
     int half()const{return wide?23:14;}
     void revive(World&){
-        for(auto& ball:balls)ball=Ball{};
+        for(auto& ball:balls)ball.reset();
         for(auto& e:gifts)e.kind=0;
         x=67;v=0;wide=pierce=chain=0;serve=true;
     }
     void start(World& w){
-        *this=Breakout{};
+        static constexpr Breakout fresh{};*this=fresh;
         int n=low(10,6+(w.level-1)%5);
         for(int j=0;j<n;j++)for(int i=0;i<8;i++){
             int side=low(i,7-i);
@@ -82,7 +86,7 @@ struct Breakout {
         v=approach(v,in.dx()*2.68f,.84f);x=bound(x+v,float(half()+2),float(132-half()));
         if(serve){
             if(in.hit(Fire)){
-                balls[0]={x,195,bound(1.0f+v*.45f,-1.6f,1.6f),-1.95f,true,{}};
+                balls[0].reset(x,195,bound(1.0f+v*.45f,-1.6f,1.6f),-1.95f,true);
                 w.sound(Pip,710);serve=false;
             }
             return;
@@ -153,13 +157,13 @@ struct Duel {
     int goals=0,charge=120,boost=0,rally=0;
     bool serve=true;
     void revive(World&){
-        x=bot=67;v=bv=0;serve=true;ball=Ball{};rally=boost=0;charge=120;
+        x=bot=67;v=bv=0;serve=true;ball.reset();rally=boost=0;charge=120;
     }
-    void start(World& w){*this=Duel{};revive(w);}
+    void start(World& w){static constexpr Duel fresh{};*this=fresh;revive(w);}
     void step(World& w,Input in){
         v=approach(v,2.6f*in.dx(),.76f);x=bound(x+v,17.f,117.f);
         if(serve){
-            if(in.hit(Fire)){serve=false;ball={x,190,.93f+.1f*v,-2.1f,true,{}};w.sound(Pip,720);}
+            if(in.hit(Fire)){serve=false;ball.reset(x,190,.93f+.1f*v,-2.1f,true);w.sound(Pip,720);}
             return;
         }
         if(boost)--boost;

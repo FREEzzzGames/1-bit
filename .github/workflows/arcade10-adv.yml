@@ -17,6 +17,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -O2 tools/arcade10_test.cpp -o /tmp/arcade10
           /tmp/arcade10
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 tools/arcade10_marathon.cpp -o /tmp/marathon
+          /tmp/marathon
           g++ -std=c++17 -Wall -Wextra -Werror -O2 -Itools/arcade10_device tools/arcade10_device/test.cpp -o /tmp/arcade_device
           /tmp/arcade_device
           /tmp/arcade_device portrait

@@ -43,7 +43,7 @@ struct Traffic{
         for(auto& q:cars)if(q.y>108)q.live=false;
     }
     void start(World& w){
-        *this=Traffic{};wave(w,89);wave(w,-2);
+        static constexpr Traffic fresh{};*this=fresh;wave(w,89);wave(w,-2);
     }
     void step(World& w,Input in){
         int h=in.dx();
@@ -128,7 +128,7 @@ struct Ford {
     }
     void revive(World&){x=67;row=10;queued=-1;rest=9;highRow=10;wobble=0;}
     void start(World& w){
-        *this=Ford{};
+        static constexpr Ford fresh{};*this=fresh;
         for(int i=1;i<10;i++)if(i!=5){
             auto& z=line[i];
             z.pos=w.rng.pick(100);z.period=(i<5?77:62)+w.rng.pick(12);

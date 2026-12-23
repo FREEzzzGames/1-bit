@@ -31,7 +31,7 @@ struct Studio {
     }
     void reset(){visit(*this,[&](auto& game){game.start(w);});}
     void start(int id,int skill,uint32_t seed,bool demo=false){
-        w=World{};w.id=id;w.skill=skill;w.rng.state=seed?seed:42037;
+        static constexpr World initial{};w=initial;w.id=id;w.skill=skill;w.rng.state=seed?seed:42037;
         w.demo=demo;reset();
     }
     void resume(){

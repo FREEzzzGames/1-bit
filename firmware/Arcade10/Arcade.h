@@ -25,7 +25,7 @@ struct Arcade {
         scene.w.particles=settings.get(Particles);age=0;
     }
     void boot(uint32_t seed){
-        if(!settings.valid()){settings=Settings{};needsSave=true;}
+        if(!settings.valid()){static constexpr Settings defaults{};settings=defaults;needsSave=true;}
         if(settings.get(Volume))lastVolume=settings.get(Volume);
         rng.state=seed?seed:12029;
         id=settings.last;showcase();go(Hall);

@@ -26,7 +26,7 @@ struct Snake {
         if(!freeAt(fruit,len))plant(w);
     }
     void start(World& w){
-        *this=Snake{};
+        static constexpr Snake fresh{};*this=fresh;
         for(int j=0;j<low(6,w.level);++j){
             int x=2+w.rng.pick(8),y=j%2?14+w.rng.pick(4):2+w.rng.pick(6);
             for(int i=0;i<3;i++)wall[y*cols+x+i]=true;
@@ -130,7 +130,7 @@ struct Circuit {
         charge=high(1,charge);freeze=0;w.shield=110;
     }
     void start(World& w){
-        *this=Circuit{};
+        static constexpr Circuit fresh{};*this=fresh;
         int stack[80],n=1;stack[0]=16;map[16]=2;
         while(n){
             int p=stack[n-1],choice[4],m=0;

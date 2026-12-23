@@ -40,7 +40,7 @@ struct Fleet {
         for(auto& q:player)q.live=false;
     }
     void start(World& w){
-        *this=Fleet{};boss=w.level%3==0;rows=boss?2:(w.level%2?3:4);
+        static constexpr Fleet fresh{};*this=fresh;boss=w.level%3==0;rows=boss?2:(w.level%2?3:4);
         remain=5*rows+int(boss);firing=65;
         for(int j=0;j<5*rows;++j)enemy[j].hp=1+(j<5&&w.level>1);
         if(boss)enemy[20].hp=14+w.tier()*2;

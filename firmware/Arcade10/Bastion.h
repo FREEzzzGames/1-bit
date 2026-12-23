@@ -46,7 +46,7 @@ struct Bastion {
         }
     }
     void start(World& w){
-        *this=Bastion{};goal=6+low(6,w.level);
+        static constexpr Bastion fresh{};*this=fresh;goal=6+low(6,w.level);
         for(int j=2;j<=14;j+=3)for(int i=0;i<11;i++){
             int side=low(i,10-i);
             if(side==1||i==5)continue;

@@ -17,7 +17,7 @@ struct Jump {
            kind,created%3==1,false};
     }
     void start(World& w){
-        *this=Jump{};
+        static constexpr Jump fresh{};*this=fresh;
         ledge[0]={67,194,0,0,false,false};
         for(int i=1;i<11;++i)generate(ledge[i],ledge[i-1].y,ledge[i-1].x,w);
     }

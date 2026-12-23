@@ -56,7 +56,7 @@ struct Mosaic {
     }
     void revive(World& w){start(w);}
     void start(World& w){
-        *this=Mosaic{};w.lives=1;
+        static constexpr Mosaic fresh{};*this=fresh;w.lives=1;
         next=w.rng.pick(6);spawn(w);
     }
     void compress(World& w){
