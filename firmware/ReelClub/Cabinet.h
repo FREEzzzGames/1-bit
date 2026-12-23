@@ -98,12 +98,20 @@ inline void wheelView(Screen& b,const Field& f,int phase,bool moving,Ink a){
     float p=moving?sat(phase/132.f):1.f;
     float angle=-(f.extra+.5f)*tau/8-tau/4+tau*3*(1-p)*(1-p);
     b.disc(x,y,58,dim(gold,15));b.disc(x,y,56,lemon);
+    // Classify every pixel in the wheel's rotating coordinate system.
+    // Rays leave gaps near the outer edge even when their ends touch.
+    int co=int(cosf(angle)*4096),si=int(sinf(angle)*4096);
+    for(int dy=-53;dy<=53;dy++)for(int dx=-53;dx<=53;dx++){
+        int r2=dx*dx+dy*dy;
+        if(r2>53*53||r2<19*19)continue;
+        int u=dx*co+dy*si,v=dy*co-dx*si;
+        int k=v>=0?(u>=0?(u>=v?0:1):(-u<=v?2:3)):(u<0?(u<=v?4:5):(-v>=u?6:7));
+        b.dot(x+dx,y+dy,k==7?gold:k%2?wine:navy);
+    }
     for(int k=0;k<8;k++){
         float f0=angle+tau*k/8,mid=f0+tau/16;
-        Ink c=k==7?gold:k%2?wine:navy;
-        for(int j=0;j<48;j++){
-            float u=f0+tau*j/(8*48);b.line(x,y,ir(x+53*cosf(u)),ir(y+53*sinf(u)),c);
-        }
+        b.line(x,y,ir(x+53*cosf(f0)),ir(y+53*sinf(f0)),dim(lemon,24));
+        b.disc(ir(x+55*cosf(mid)),ir(y+55*sinf(mid)),1,night);
         b.number(ir(x+38*cosf(mid)),ir(y-3+38*sinf(mid)),wheels[k]/10,k==7?night:ice);
     }
     b.disc(x,y,19,night);b.ring(x,y,18,a);
@@ -221,7 +229,7 @@ inline void face(Screen& b,const Arcade& g){
     if(g.motion==Still){snprintf(v,sizeof(v),"%s",m.blurb);tone=a;}
     else if(result){
         int diff=g.round.total-g.round.fee;
-        if(!g.round.units){strcpy(v,"НЕТ СОВПАДЕНИЙ");tone=fog;}
+        if(!g.round.units){snprintf(v,sizeof(v),"НЕТ ВЫПЛАТЫ   %d",diff);tone=peach;}
         else if(!diff){strcpy(v,"ВОЗВРАТ СТАВКИ");tone=fog;}
         else{
             snprintf(v,sizeof(v),"%s%+d   X%d.%d",g.round.units>=500?"МЕГА ":g.round.units>=100?"СУПЕР ":"",diff,g.round.units/10,g.round.units%10);

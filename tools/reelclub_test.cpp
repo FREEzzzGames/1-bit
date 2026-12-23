@@ -105,6 +105,16 @@ static void checkUI(Arcade& g){
     assert(dots>200);
 }
 static void tap(Arcade& g,uint32_t k=0){g.tick({0u,k});g.s.nNotes=0;g.s.cut=false;}
+static void wheelTest(){
+    Arcade g;g.boot(4798);g.select(2);tap(g,Fire);
+    for(int k=0;k<8;++k){
+        Field f;f.kind=SpinWheel;f.extra=k;
+        frame1.clear(night);wheelView(frame1,f,132,false,games[2].accent);
+        assert(frame1.pix[(107-30)*W+67]==(k==7?gold:k%2?wine:navy));
+        for(int p=0;p<132;p+=13)wheelView(frame1,f,p,true,games[2].accent);
+    }
+    puts("PASS all eight wheel stops match the pointer");
+}
 static void user(){
     assert(keyFor(',')==Left&&keyFor('L')==Right&&keyFor('0')==Down&&keyFor('9')==Up);
     Arcade g;g.boot(3273);assert(g.settings.valid()&&g.page==Hall);
@@ -174,5 +184,4 @@ static void audioTest(){
     }
     printf("PASS audio and mute, save block %zu bytes\n",sizeof(Settings));
 }
-int main(){fixtures();audit();user();audioTest();}
-
+int main(){fixtures();audit();wheelTest();user();audioTest();}

@@ -17,6 +17,9 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -O2 tools/reelclub_test.cpp -o /tmp/reelclub
           /tmp/reelclub
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Itools/reelclub_device tools/reelclub_device/test.cpp -o /tmp/reel_device
+          /tmp/reel_device
+          /tmp/reel_device portrait
           grep -F 'M5Cardputer.Display.setRotation(0);' firmware/ReelClub/Device.h
           test "$(grep -h 'setRotation(' firmware/ReelClub/*.{h,ino} | wc -l)" = 1
       - uses: arduino/setup-arduino-cli@v2

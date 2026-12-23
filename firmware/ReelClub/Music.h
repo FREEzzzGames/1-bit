@@ -57,8 +57,8 @@ struct Score {
             int u=spark++;
             constexpr int arpeggio[]={523,659,784,1047,784,988,1175,1319,0,1319,1175,1568};
             int blocks=prize<10?1:prize==10?2:prize<50?4:prize<100?6:prize<500?8:12;
-            if(prize==0&&u==2)b.emit(Pip,440,6);
-            if(prize&&u%7==0&&u/7<blocks&&arpeggio[u/7])b.emit(Chime,arpeggio[u/7],5+u/7%3);
+            if(prize<=9&&u==2)b.emit(Pip,prize?494:392,6);
+            if(prize>=10&&u%7==0&&u/7<blocks&&arpeggio[u/7])b.emit(Chime,arpeggio[u/7],5+u/7%3);
         }else spark=140;
         int track=s.get(Soundtrack);
         if(!track){style=-1;return;}
