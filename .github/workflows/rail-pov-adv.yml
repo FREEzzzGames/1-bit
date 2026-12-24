@@ -1,0 +1,77 @@
+name: RAIL POV - Cardputer ADV
+on:
+  push:
+    branches: [build/rail-pov-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: firmware/RailPOV
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate sensors, button, state machine, NVS and LCD
+        run: |
+          set -eux
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror test/check.cpp -o /tmp/rail
+          /tmp/rail
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -Itest/mock test/board.cpp -o /tmp/board
+          /tmp/board
+          /tmp/board portrait
+          grep -F 'M5Cardputer.Display.setRotation(0);' src/main.cpp
+          test "$(grep -h 'setRotation(' src/* | wc -l)" = 1
+          ! grep -nE '\bdelay(Microseconds)?\(' src/* 
+  platformio:
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install PlatformIO
+        run: python3 -m pip install platformio==6.1.18
+      - name: Compile ESP32-S3 with PlatformIO and Arduino
+        run: python3 -m platformio run -e cardputer_adv
+      - name: Verify the M5Launcher application
+        run: |
+          cp .pio/build/cardputer_adv/firmware.bin FREEzzz-RAIL-POV-ADV.bin
+          python3 test/verify.py FREEzzz-RAIL-POV-ADV.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzz-RAIL-POV-ADV
+          path: firmware/RailPOV/FREEzzz-RAIL-POV-ADV.bin
+          if-no-files-found: error
+          retention-days: 60
+  arduino:
+    runs-on: ubuntu-latest
+    needs: checks
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install M5Stack board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Compile on the M5Stack Arduino core
+        run: |
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir /tmp/adv .
+          cp /tmp/adv/RailPOV.ino.bin FREEzzz-RAIL-POV-ADV.bin
+          python3 test/verify.py FREEzzz-RAIL-POV-ADV.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzz-RAIL-POV-ARDUINO
+          path: firmware/RailPOV/FREEzzz-RAIL-POV-ADV.bin
+          if-no-files-found: error
+          retention-days: 60
