@@ -30,6 +30,11 @@ int main(int argc,char** argv){
  RUN_CHAPTER(Metro,2,16,14);
  for(int i=0;i<4;i++){Metro::timeSlot=i;for(int n=-1;n<Metro::LS::correctOrder[i];n++){Metro::page=Metro::TIMELINE;Metro::press('\n');}}shot();assert(Metro::LS::score(Metro::sv)==14);Metro::doAudit();shot("ending-metro.ppm");
  dispatch('l');shot();assert(settings.lang==1&&Polar::sv.lang==1&&Abyss::sv.lang==1&&Metro::sv.lang==1);
+ // A second pass through every photograph and close-up in German, including all palettes.
+ startEpisode(0);for(int i=0;i<10;i++){Polar::selectScene(i);shot();for(int j=0;j<3;j++){Polar::hot=j;Polar::inspect();shot();}}
+ startEpisode(1);for(int i=0;i<16;i++){Abyss::selectScene(i);shot();for(int j=0;j<3;j++){Abyss::hot=j;Abyss::inspect();shot();}}
+ startEpisode(2);for(int i=0;i<16;i++){Metro::selectScene(i);shot(i==0?"metro-scene-de.ppm":nullptr);for(int j=0;j<3;j++){Metro::hot=j;Metro::inspect();shot(i==0&&j==0?"metro-detail-de.ppm":nullptr);}}
+ for(int i=0;i<4;i++){dispatch('c');shot();}
  for(int i=0;i<3;i++){startEpisode(i);shot();dispatch('u');shot();}
  dispatch('s');optionSelection=2;alterOption(1);shot();dispatch('\b');shot("hub-invert.ppm");alterOption(1);
  dispatch('u');shot("hub-solved.ppm");

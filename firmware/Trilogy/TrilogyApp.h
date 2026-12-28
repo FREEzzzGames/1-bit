@@ -56,9 +56,18 @@ void startEpisode(int i){
  shell=PLAY;refresh=true;
 }
 void cardThumb(int i,int x,int y,int w,int h){
- if(i==0)Polar::thumb(0,x,y,w,h);
- else if(i==1)Abyss::thumb(6,x,y,w,h);
- else Metro::thumb(8,x,y,w,h);
+ // Downsample the original bitonal still by area, then dither at thumbnail size.
+ // This preserves silhouettes instead of nearest-neighbor sampling the native dither.
+ if(i==0)Polar::loadPacked(0,0);
+ else if(i==1)Abyss::loadPacked(0,6);
+ else Metro::loadPacked(0,8);
+ auto sample=[&](int a,int b){return i==0?Polar::bitAt(a,b):i==1?Abyss::bitAt(a,b):Metro::bitAt(a,b);};
+ static const uint8_t thresholds[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+ for(int j=0;j<h;j++)for(int k=0;k<w;k++){
+  int x0=k*135/w,x1=(k+1)*135/w,y0=j*240/h,y1=(j+1)*240/h,n=0,lit=0;
+  for(int sy=y0;sy<y1;sy++)for(int sx=x0;sx<x1;sx++){n++;lit+=sample(sx,sy);}
+  canvas.drawPixel(x+k,y+j,lit*16>n*thresholds[j%4][k%4]+n/2?ink():paper());
+ }
 }
 void drawMenu(){
  using namespace Abyss;
