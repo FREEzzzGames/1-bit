@@ -13,9 +13,9 @@ int main(){
  field=2;for(int i=-1;i<LS::correctCulprit;i++)changeChoice(1);
  assert(LS::filled(sv)==8&&LS::score(sv)==9);
  page=LEDGER;shot("ledger.ppm");doAudit();assert(page==ENDING&&sv.solved);shot("ending.ppm");
- LS::Save reloaded{};prefs.getBytes("state",&reloaded,sizeof(reloaded));assert(LS::valid(reloaded)&&reloaded.solved&&LS::score(reloaded)==9);
+ press('l');assert(sv.lang==1);shot("ending-de.ppm");for(int i=0;i<10;i++){selectScene(i);shot(i==0?"scene-de.ppm":nullptr);for(int j=0;j<3;j++){hot=j;inspect();shot(i==0&&j==0?"detail-de.ppm":nullptr);}} openMap();shot("map-de.ppm");openLedger();shot("ledger-de.ppm");page=ROSTER;shot("roster-de.ppm");page=HELP;shot("help-de.ppm");LS::Save reloaded{};prefs.getBytes("state",&reloaded,sizeof(reloaded));assert(LS::valid(reloaded)&&reloaded.solved&&LS::score(reloaded)==9&&reloaded.lang==1);
  sv.names[0]=sv.names[1];assert(LS::score(sv)==-2);sv.names[0]=LS::correctNames[0];
  sv.fates[0]=7;assert(LS::score(sv)==8);sv.fates[0]=LS::correctFates[0];
- page=TITLE;press('n');assert(page==RESET);press('\n');assert(LS::clueCount(sv)==0&&LS::filled(sv)==0);assert(page==TITLE);
+ page=TITLE;press('n');assert(page==RESET);press('\n');assert(LS::clueCount(sv)==0&&LS::filled(sv)==0);assert(page==TITLE&&sv.lang==1);
  printf("All 10 scenes, 30 clues, 8 deductions, notes, map, reset, persistence, complete and error endings, frame bounds PASS\n");
 }

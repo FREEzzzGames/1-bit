@@ -5,17 +5,22 @@ src=root/'firmware/LastSignal'
 s=(src/'LastSignal.ino').read_text()
 assert s.count('setRotation(')==1 and 'M5Cardputer.Display.setRotation(0);' in s
 assert 'WiFi.begin' not in s and 'Preferences prefs' in s and 'fz-lastsignal' in s
-a=(src/'Art.h').read_text()
-frames=re.findall(r'art(\d+)\[\] PROGMEM =\s*(.*?)\s*;',a,re.S)
-assert len(frames)==10
-for n,body in frames:
- raw=base64.b64decode(''.join(re.findall(r'"([^"]+)"',body)),validate=True)
- assert len(raw)==128*118//8 and 0<len(set(raw))<257
-assert len(re.findall(r'\{[0-9,]+\}',(src/'Font.h').read_text()))==128
+assert 'sv.lang^=1' in s and 'crewDE' in s and 'storyDE' in s
+for file,prefix,count,bytesize in [('Art.h','art',10,17*240),('DetailArt.h','detail',30,17*112),('ProfileArt.h','profile',8,10*92)]:
+ a=(src/file).read_text(); frames=re.findall(prefix+r'(\d+)\[\] PROGMEM =\s*(.*?)\s*;',a,re.S)
+ assert len(frames)==count,(file,len(frames))
+ assert sorted(int(i) for i,_ in frames)==list(range(count))
+ for n,body in frames:
+  raw=base64.b64decode(''.join(re.findall(r'"([^"]+)"',body)),validate=True)
+  assert len(raw)==bytesize,(file,n,len(raw))
+  assert len(set(raw))>1
+assert len(re.findall(r'\{[0-9,]+\}',(src/'Font.h').read_text()))==131
 story=(src/'Story.h').read_text()
-assert len(re.findall(r'\{\d+,\d+,"[^"]+","[^"]+"\}',story))==30
+assert len(re.findall(r'\{\d+,\d+,"[^"]+","[^"]+"\}',story))==60
 assert len(re.findall(r'"ФИГУРА [A-H]"',story))==8
-print('10 distinct 1-bit scenes, 30 clues, 8 cases, font, save and rotation 0: verified')
+assert len(re.findall(r'"PERSON [A-H]"',story))==8
+assert 'static const Scene storyRU[10]' in story and 'static const Scene storyDE[10]' in story
+print('10 strict 1-bit photos, 30 native close-ups, 8 dossier crops, complete RU/DE, NVS language save, rotation 0: verified')
 if len(sys.argv)>1:
  image=Path(sys.argv[1]);raw=image.read_bytes()
  assert 300_000<len(raw)<=0x330000
@@ -31,7 +36,7 @@ if len(sys.argv)>1:
  end=(pos+16)&~15
  assert raw[end-1]==checksum and len(raw)==end+32
  assert hashlib.sha256(raw[:end]).digest()==raw[end:]
- for token in [b'fz-lastsignal',b'LAST SIGNAL',b'FREEZZZ // 07']:
+ for token in [b'fz-lastsignal',b'LAST SIGNAL',b'POLARSTATION',b'FUNKERIN']:
   assert token in raw,token
  print(f'{image.name}: ESP32-S3 app, {len(raw)} bytes, checksum and digest OK')
  print(hashlib.sha256(raw).hexdigest(),image.name)

@@ -1,7 +1,7 @@
-name: LAST SIGNAL - Cardputer ADV
+name: LAST SIGNAL REALISM - Cardputer ADV
 on:
   push:
-    branches: [build/lastsignal-cardputer-adv]
+    branches: [build/lastsignal-realism-adv]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate game assets and run actual firmware logic in host display simulator
+      - name: Validate photographic 1-bit assets, RU-DE and run host simulator
         run: |
           set -euo pipefail
           python3 tools/lastsignal_verify.py
