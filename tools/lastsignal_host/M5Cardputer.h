@@ -11,7 +11,21 @@ using std::min;using std::max;
 inline uint8_t pgm_read_byte(const uint8_t* p){return *p;}
 struct Config{bool internal_imu,internal_spk,internal_mic;};
 struct M5Type{Config config(){return{};}};static M5Type M5;
-struct DisplayType{int width(){return 135;}int height(){return 240;}void setRotation(int r){if(r!=0)std::abort();}void setBrightness(int){}void fillScreen(int){}void print(const char*){}};
+struct DisplayType{
+ int w=240,h=135,rot=0,writes=0;std::vector<uint16_t> buf;
+ void size(int W,int H){w=W;h=H;buf.assign(w*h,0);}
+ int width(){return w;}int height(){return h;}
+ void setRotation(int r){if(r!=0)std::abort();rot=r;if(buf.empty())size(w,h);}
+ void setBrightness(int){}
+ void fillScreen(int c){std::fill(buf.begin(),buf.end(),uint16_t(c));}
+ void print(const char*){std::abort();}
+ void startWrite(){writes++;}
+ void endWrite(){writes--;}
+ void pushImage(int x,int y,int W,int H,const uint16_t* p){
+   if(writes<=0||x<0||y<0||x+W>w||y+H>h)std::abort();
+   for(int j=0;j<H;j++)for(int i=0;i<W;i++)buf[(y+j)*w+x+i]=p[j*W+i];
+ }
+};
 struct Btn{bool wasPressed(){return false;}};
 struct Keys{bool del=false,enter=false,space=false;std::string word;};
 struct KeyboardType{bool isChange(){return false;}bool isPressed(){return false;}Keys keysState(){return{};}};

@@ -4,9 +4,12 @@
 #include "Story.h"
 #include "Art.h"
 #include "Font.h"
+#include "MonoCanvas.h"
 
-M5Canvas cv(&M5Cardputer.Display);
+MonoCanvas cv;
+bool displayFlip=false;
 Preferences prefs;
+static const char* const buildId="LAST SIGNAL R1.1";
 LS::Save sv;
 const Crew* crew=crewRU;
 const Scene* story=storyRU;
@@ -118,7 +121,7 @@ void openArchive(){archiveId=scene*3+hot;if(!LS::seen(sv,archiveId/3,archiveId%3
 
 void title(){
  photo(2);
- cv.fillRect(0,0,W,16,bg);text("FREEZZZ / 07",4,3,fg);text(sv.lang?"L:DE":"L:RU",W-28,3,fg);
+ cv.fillRect(0,0,W,16,bg);text(buildId,4,3,fg,1,16);text(sv.lang?"L:DE":"L:RU",W-28,3,fg);
  cv.fillRect(3,146,W-6,73,bg);
  center("LAST",152,fg,2);center("SIGNAL",177,fg,2);
  center(tr("ПОЛЯРНАЯ СТАНЦИЯ","POLARSTATION"),204,fg);
@@ -189,8 +192,8 @@ void drawArchive(){
 }
 void drawHelp(){
  header(tr("УПРАВЛЕНИЕ","STEUERUNG"));
- const char* h[]={tr("L  РУССКИЙ / DE","L  DEUTSCH / RU"),tr("A/D  СМЕНА ЭХО","A/D  ECHO WECHSELN"),tr("E/Z  ВЫБОР УЛИКИ","E/Z  INDIZ WÄHLEN"),tr("ENTER  ОСМОТР","ENTER  ANSEHEN"),tr("J  ДЕЛО / ВЕРСИИ","J  FALL / THESEN"),tr("R  ДОСЬЕ","R  AKTEN"),tr("M  ХРОНОЛОГИЯ","M  ZEITACHSE"),tr("K  АРХИВ УЛИК","K  INDIZIEN"),tr("V  ПРОВЕРКА","V  PRÜFEN"),tr("Q  НАЗАД В ВЫБОРЕ","Q  VORHERIGE WAHL"),tr("C  ИНВЕРСИЯ","C  INVERTIEREN"),tr("DEL / G0  НАЗАД","DEL / G0 ZURÜCK"),tr("N  СБРОС В МЕНЮ","N  NEUSTART IM MENÜ")};
- for(int i=0;i<13;i++)text(h[i],6,20+i*14,fg,1,21);
+ const char* h[]={tr("L  РУССКИЙ / DE","L  DEUTSCH / RU"),tr("A/D  СМЕНА ЭХО","A/D  ECHO WECHSELN"),tr("E/Z  ВЫБОР УЛИКИ","E/Z  INDIZ WÄHLEN"),tr("ENTER  ОСМОТР","ENTER  ANSEHEN"),tr("J  ДЕЛО / ВЕРСИИ","J  FALL / THESEN"),tr("R  ДОСЬЕ","R  AKTEN"),tr("M  ХРОНОЛОГИЯ","M  ZEITACHSE"),tr("K  АРХИВ УЛИК","K  INDIZIEN"),tr("V  ПРОВЕРКА","V  PRÜFEN"),tr("Q  НАЗАД В ВЫБОРЕ","Q  VORHERIGE WAHL"),tr("C  ИНВЕРСИЯ","C  INVERTIEREN"),tr("DEL / G0  НАЗАД","DEL / G0 ZURÜCK"),tr("N  СБРОС В МЕНЮ","N  NEUSTART IM MENÜ"),tr("O  ПОВОРОТ 180","O  BILD 180 GRAD")};
+ for(int i=0;i<14;i++)text(h[i],6,18+i*13,fg,1,21);
  footer(tr("ENTER НАЗАД","ENTER ZURÜCK"),tr("ВСЁ РАБОТАЕТ ОФЛАЙН","ALLES OFFLINE"));
 }
 void doAudit(){
@@ -212,13 +215,13 @@ void drawEnding(){
  footer(tr("ENTER В МЕНЮ","ENTER MENÜ"),tr("J ОТКРЫТЬ ДЕЛО","J FALL ÖFFNEN"));
 }
 void drawReset(){header(tr("СБРОС ДЕЛА","FALL ZURÜCKSETZEN"));wrap(tr("УДАЛИТЬ НАЙДЕННЫЕ УЛИКИ И ВСЕ ВЕРСИИ? ЭТО НАЧНЁТ НОВОЕ РАССЛЕДОВАНИЕ.","ALLE INDIZIEN UND THESEN LÖSCHEN? DIES STARTET EINE NEUE ERMITTLUNG."),6,45,W-12,11,14,fg);footer(tr("ENTER УДАЛИТЬ","ENTER LÖSCHEN"),tr("DEL ОТМЕНА","DEL ABBRUCH"));}
-void draw(){palette();switch(page){case TITLE:title();break;case BRIEF:drawBrief();break;case SCENE:drawScene();break;case DETAIL:drawDetail();break;case LEDGER:drawLedger();break;case ROSTER:drawRoster();break;case MAP:drawMap();break;case ARCHIVE:drawArchive();break;case HELP:drawHelp();break;case REPORT:drawReport();break;case RESET:drawReset();break;case ENDING:drawEnding();break;}cv.pushSprite(0,0);}
+void draw(){palette();switch(page){case TITLE:title();break;case BRIEF:drawBrief();break;case SCENE:drawScene();break;case DETAIL:drawDetail();break;case LEDGER:drawLedger();break;case ROSTER:drawRoster();break;case MAP:drawMap();break;case ARCHIVE:drawArchive();break;case HELP:drawHelp();break;case REPORT:drawReport();break;case RESET:drawReset();break;case ENDING:drawEnding();break;}cv.present(M5Cardputer.Display,displayFlip);}
 void changeChoice(int d){if(field==0)sv.names[caseId]=LS::choice(sv.names[caseId],d);if(field==1)sv.fates[caseId]=LS::choice(sv.fates[caseId],d);if(field==2)sv.culprit=LS::choice(sv.culprit,d);sv.solved=0;save();}
 void press(char c){
  dirty=true;
  if(c=='\b'){back();return;}
  if(page==RESET){if(c=='\n'){uint8_t inv=sv.invert,lang=sv.lang;LS::reset(sv);sv.invert=inv;sv.lang=lang;language();scene=hot=0;caseId=field=0;save();page=TITLE;}return;}
- if(c=='c'){sv.invert^=1;save();return;}if(c=='l'){sv.lang^=1;language();save();return;}
+ if(c=='o'){displayFlip=!displayFlip;return;}if(c=='c'){sv.invert^=1;save();return;}if(c=='l'){sv.lang^=1;language();save();return;}
  if(c=='h'){page=HELP;return;}
  if(page==TITLE){if(c=='n'){page=RESET;return;}if(c=='\n'||c==' '){page=sv.solved?ENDING:(LS::clueCount(sv)==0&&LS::filled(sv)==0?BRIEF:SCENE);return;}}
  if(c=='j'){openLedger();return;}if(c=='r'){page=ROSTER;return;}if(c=='m'){openMap();return;}if(c=='k'){openArchive();return;}
@@ -241,9 +244,9 @@ void setup(){
  auto cfg=M5.config();cfg.internal_imu=false;cfg.internal_spk=false;cfg.internal_mic=false;
  M5Cardputer.begin(cfg,true);
  M5Cardputer.Display.setRotation(0);
- W=M5Cardputer.Display.width();H=M5Cardputer.Display.height();
- cv.setColorDepth(16);
- if(W<128||H<236||!cv.createSprite(W,H)){M5Cardputer.Display.fillScreen(0);M5Cardputer.Display.print("LAST SIGNAL: DISPLAY ERROR");while(true)delay(100);}
+ W=MonoCanvas::WIDTH;H=MonoCanvas::HEIGHT;
+ // Always compose at 135x240. Native orientation detected during presentation.
+ // No allocation: static one-bit framebuffer and 240-pixel transfer buffer.
  M5Cardputer.Display.setBrightness(160);
  LS::reset(sv);prefOK=prefs.begin("fz-lastsignal",false);
  if(prefOK&&prefs.getBytesLength("state")==sizeof(sv)){LS::Save p{};prefs.getBytes("state",&p,sizeof(p));if(LS::valid(p))sv=p;}

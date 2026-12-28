@@ -19,7 +19,7 @@ jobs:
           python3 tools/lastsignal_verify.py
           g++ -std=c++17 -O2 -Wall -Itools/lastsignal_host tools/lastsignal_host/test.cpp -o /tmp/lastsignal-host
           mkdir -p /tmp/ls-shots
-          cd /tmp/ls-shots && /tmp/lastsignal-host
+          cd /tmp/ls-shots && /tmp/lastsignal-host landscape && /tmp/lastsignal-host portrait
       - uses: arduino/setup-arduino-cli@v2
       - name: Install ESP32-S3 board support and M5Stack libraries
         run: |

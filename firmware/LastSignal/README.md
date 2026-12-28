@@ -6,7 +6,7 @@ clues, assign names and outcomes to eight people, then identify the
 person responsible for the sabotage. The final audit checks combined deductions;
 it doesn't reveal individual wrong assignments. Save progress is automatic.
 
-Portrait orientation (rotation 0), 135×240. Strict 1-bit black and white.
+Portrait logical canvas 135×240, hardware rotation 0. Static one-bit framebuffer, with automatic native portrait/landscape software mapping. O flips the rendered image 180 degrees if needed. No M5Canvas allocation. Strict 1-bit black and white.
 Ten full-screen original photographic memory scenes, 30 independently
 resampled native close-ups and eight photographic dossier crops. There is no
 grayscale on the device. Russian and German story, clues, dossiers, ending

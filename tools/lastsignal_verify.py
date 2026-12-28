@@ -4,6 +4,7 @@ root=Path(__file__).resolve().parents[1]
 src=root/'firmware/LastSignal'
 s=(src/'LastSignal.ino').read_text()
 assert s.count('setRotation(')==1 and 'M5Cardputer.Display.setRotation(0);' in s
+assert 'cv.createSprite' not in s and 'DISPLAY ERROR' not in s and 'cv.present(M5Cardputer.Display,displayFlip)' in s
 assert 'WiFi.begin' not in s and 'Preferences prefs' in s and 'fz-lastsignal' in s
 assert 'sv.lang^=1' in s and 'crewDE' in s and 'storyDE' in s
 for file,prefix,count,bytesize in [('Art.h','art',10,17*240),('DetailArt.h','detail',30,17*112),('ProfileArt.h','profile',8,10*92)]:
@@ -36,7 +37,7 @@ if len(sys.argv)>1:
  end=(pos+16)&~15
  assert raw[end-1]==checksum and len(raw)==end+32
  assert hashlib.sha256(raw[:end]).digest()==raw[end:]
- for token in [b'fz-lastsignal',b'LAST SIGNAL',b'POLARSTATION',b'FUNKERIN']:
+ for token in [b'fz-lastsignal',b'LAST SIGNAL R1.1',b'POLARSTATION',b'FUNKERIN']:
   assert token in raw,token
  print(f'{image.name}: ESP32-S3 app, {len(raw)} bytes, checksum and digest OK')
  print(hashlib.sha256(raw).hexdigest(),image.name)
