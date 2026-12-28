@@ -18,7 +18,7 @@ private:
  static int iabs(int a){return a<0?-a:a;}
 public:
  void fillSprite(uint16_t c){memset(frame,c?0xff:0,sizeof(frame));}
- bool bit(int x,int y)const{
+ bool pixelBit(int x,int y)const{
   return x>=0&&x<WIDTH&&y>=0&&y<HEIGHT&&((frame[y][x>>3]>>(7-(x&7)))&1);
  }
  void drawPixel(int x,int y,uint16_t c){
@@ -61,7 +61,7 @@ public:
      int lx=landscape?WIDTH-1-sy:sx;
      int ly=landscape?sx:sy;
      if(flip){lx=WIDTH-1-lx;ly=HEIGHT-1-ly;}
-     line[i]=bit(lx,ly)?0xffff:0x0000;
+     line[i]=pixelBit(lx,ly)?0xffff:0x0000;
     }
     // Black/white endpoints are invariant under RGB565 byte order.
     lcd.pushImage(ox+start,oy+y,n,1,line);

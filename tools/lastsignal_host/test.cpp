@@ -7,12 +7,12 @@ void checkNative(){
  for(int y=0;y<d.h;y++)for(int x=0;x<d.w;x++){
   int lx=landscape?134-y:x,ly=landscape?x:y;
   if(displayFlip){lx=134-lx;ly=239-ly;}
-  assert(d.buf[y*d.w+x]==(cv.bit(lx,ly)?0xffff:0));
+  assert(d.buf[y*d.w+x]==(cv.pixelBit(lx,ly)?0xffff:0));
  }
 }
 void shot(const char* name){
  cv.oob=0;draw();assert(cv.oob==0);checkNative();
- if(name){FILE*f=fopen(name,"wb");assert(f);fprintf(f,"P6\n135 240\n255\n");for(int y=0;y<240;y++)for(int x=0;x<135;x++){unsigned char v=cv.bit(x,y)?255:0;unsigned char rgb[3]={v,v,v};fwrite(rgb,1,3,f);}fclose(f);}
+ if(name){FILE*f=fopen(name,"wb");assert(f);fprintf(f,"P6\n135 240\n255\n");for(int y=0;y<240;y++)for(int x=0;x<135;x++){unsigned char v=cv.pixelBit(x,y)?255:0;unsigned char rgb[3]={v,v,v};fwrite(rgb,1,3,f);}fclose(f);}
 }
 int main(int argc,char** argv){
  bool portrait=argc>1&&strcmp(argv[1],"portrait")==0;M5Cardputer.Display.size(portrait?135:240,portrait?240:135);
