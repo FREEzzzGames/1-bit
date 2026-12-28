@@ -1,0 +1,43 @@
+name: LAST SIGNAL TRILOGY - Cardputer ADV
+on:
+  push:
+    branches: [build/lastsignal-trilogy-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate all assets and simulate complete investigations
+        run: |
+          set -euo pipefail
+          python3 tools/trilogy_verify.py
+          g++ -std=c++17 -O2 -Wall -Itools/trilogy_host tools/trilogy_host/test.cpp -o /tmp/trilogy-host
+          mkdir -p /tmp/trilogy-shots
+          cd /tmp/trilogy-shots && /tmp/trilogy-host landscape && /tmp/trilogy-host portrait
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32-S3 board support and M5Stack libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Build Cardputer ADV 8M
+        run: |
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/Trilogy firmware/Trilogy
+      - name: Verify the M5Launcher application
+        run: |
+          cp build/Trilogy/Trilogy.ino.bin FREEzzz-LAST-SIGNAL-TRILOGY-ADV.bin
+          python3 tools/trilogy_verify.py FREEzzz-LAST-SIGNAL-TRILOGY-ADV.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzz-LAST-SIGNAL-TRILOGY-ADV
+          path: FREEzzz-LAST-SIGNAL-TRILOGY-ADV.bin
+          if-no-files-found: error
+          retention-days: 60
