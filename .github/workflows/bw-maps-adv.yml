@@ -1,0 +1,47 @@
+name: FREEzzz Maps BW - Cardputer ADV
+on:
+  push:
+    branches: [build/freezzz-maps-bw]
+    paths:
+      - 'firmware/FreezzzMaps/**'
+      - '.github/workflows/bw-maps-adv.yml'
+      - 'tools/bw_maps/verify_bin.py'
+      - 'tools/bw_maps/host/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check portable app and native rotation
+        run: |
+          set -euo pipefail
+          python3 tools/bw_maps/verify_bin.py
+          g++ -std=c++17 -O2 -Itools/bw_maps/host tools/bw_maps/host/test_ui.cpp -o /tmp/bw-ui
+          g++ -std=c++17 -O2 tools/bw_maps/test_routes.cpp -o /tmp/bw-test
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32-S3 board support and M5Stack libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Build Cardputer ADV 8M
+        run: |
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/FreezzzMaps firmware/FreezzzMaps
+      - name: Validate M5Launcher application
+        run: |
+          cp build/FreezzzMaps/FreezzzMaps.ino.bin FREEzzzMaps-BW-ADV.bin
+          python3 tools/bw_maps/verify_bin.py FREEzzzMaps-BW-ADV.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzzMaps-BW-ADV
+          path: FREEzzzMaps-BW-ADV.bin
+          if-no-files-found: error
+          retention-days: 90
