@@ -10,8 +10,8 @@ namespace gen {
 inline int low(int a,int b){return a<b?a:b;}
 inline int high(int a,int b){return a>b?a:b;}
 inline int clip(int n,int a,int b){return low(b,high(a,n));}
-inline int sq(int x){return x*x;}
-inline int dist(int x,int y,int u,int v){return sq(x-u)+sq(y-v);}
+inline int squareInt(int x){return x*x;}
+inline int dist(int x,int y,int u,int v){return squareInt(x-u)+squareInt(y-v);}
 inline uint32_t mix32(uint32_t n){
  n^=n>>16;n*=0x7feb352dU;n^=n>>15;n*=0x846ca68bU;return n^(n>>16);
 }
@@ -90,7 +90,7 @@ struct World {
  int count()const{int n=0;for(auto m:ncity)n+=m;return n;}
  int realms()const{int n=0;for(auto m:ncity)n+=m>0;return n;}
  int nearest(int x,int y,int radius=200,int k=-1,int skip=-1)const{
-  int best=-1,d=sq(radius)+1;
+  int best=-1,d=squareInt(radius)+1;
   for(int i=0;i<NC;i++){auto&c=city[i];if(c.pop&&i!=skip&&(k<0||c.k==k)){
    int r=dist(x,y,c.x,c.y);if(r<d){best=i;d=r;}
   }}return best;
@@ -112,7 +112,7 @@ struct World {
  }
  void terrain(){
   for(int y=0;y<N;y++)for(int x=0;x<N;x++){
-   int h=71-(sq(x-64)+sq(y-64))/37+smooth(x+8,y+7,24,247)+smooth(x,y,10,7)*2/3+smooth(x,y,4,375)/3+smooth(x,y,2,37)/8;
+   int h=71-(squareInt(x-64)+squareInt(y-64))/37+smooth(x+8,y+7,24,247)+smooth(x,y,10,7)*2/3+smooth(x,y,4,375)/3+smooth(x,y,2,37)/8;
    h=low(h,low(low(x,y),low(127-x,127-y))*9-43);
    int f=smooth(x,y,9,92)+smooth(x,y,4,192)/2;
    int t=h<-27?DEEP:h<-11?SEA:h<0?REEF:h<10?BEACH:h>163?PEAK:h>119?ROCK:
@@ -204,7 +204,7 @@ struct World {
   int radius=a==BOLT?2:a==LAKE?3:a==METEOR?5:7;
   for(int v=high(0,y-radius);v<=low(N-1,y+radius);v++)
   for(int u=high(0,x-radius);u<=low(N-1,x+radius);u++){
-   int d=dist(u,v,x,y);if(d>sq(radius))continue;auto&t=map[v][u];
+   int d=dist(u,v,x,y);if(d>squareInt(radius))continue;auto&t=map[v][u];
    if(a==LAKE||(a==FLOOD&&d<6)){t=REEF;continue;}
    if(!land(t))continue;
    if(a==FOREST&&rnd(4))t=WOOD;
@@ -218,8 +218,8 @@ struct World {
   }
   for(int i=0;i<NC;i++){
    auto&c=city[i];if(!c.pop)continue;int d=dist(c.x,c.y,x,y);
-   if(d<=sq(radius+5))survey(c);
-   if(d>sq(radius))continue;
+   if(d<=squareInt(radius+5))survey(c);
+   if(d>squareInt(radius))continue;
    if(!land(at(c.x,c.y))){lose(i,c.pop);continue;}
    if(a==RAIN){c.food=low(60000,c.food+170);c.duration=4;c.hazard=RAIN;}
    if(a==CURE){c.duration=0;c.mood=100;c.shield=14;for(auto&p:c.people){p.hp=100;p.hunger=0;}}

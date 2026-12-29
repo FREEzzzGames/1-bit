@@ -2,6 +2,28 @@
 #include "Atlas.h"
 namespace gen {
 struct TownArt : Atlas {
+ void tent(int x,int y,RGB cloth){
+  for(int j=0;j<20;j++){
+   int a=j*3/5;
+   span(x-a-1,y-20+j,a*2+3,0x56332c);
+   span(x-a,y-20+j,a*2+1,cloth);
+   span(x-a,y-20+j,a,tint(cloth,0xffdb91,170));
+   if(j>10)span(x-(j-10)/3,y-20+j,1+2*((j-10)/3),0x382536);
+   if(j==8||j==9)span(x-a,y-20+j,a*2+1,0x994523);
+  }
+  line(x-4,y-22,x+10,y-2,0x5c362f);line(x+4,y-22,x-10,y-2,0x5c362f);
+  span(x-12,y,25,0x3f4828);
+ }
+ void hearth(int x,int y){
+  for(int j=-7;j<=7;j+=2){
+   disc(x+j,y+abs(j)/3,1,0x635858);dot(x+j,y+abs(j)/3-1,0xe3c7a2);
+   if(abs(j)<6){
+    int h=3+wave(time+j+10,5);
+    box(x+j,y-h,2,h,flame);box(x+j,y-h/2,1,h/2,lamp);
+   }
+  }
+  smoke(x-2,y-9,3);
+ }
  void wheat(int x,int y,int w,int h){
   box(x-1,y-1,w+2,h+2,0x765122);
   for(int j=0;j<h;j++){
@@ -208,7 +230,15 @@ struct TownArt : Atlas {
     box(x,v,1,8,road);
    }
   }
-  if(level<5){wheat(-2,99,30,20);mill(24,104);fort(92,103,level,color);}
+  if(level==0){
+   for(int a=0;a<5;a++)pine(a*6,110+a*2,15+a,a%2);
+   tent(81,99,0xb55833);tent(106,103,0xd78f32);
+   banner(90,95,color,16);hearth(87,110);
+  }else if(level<5){
+   wheat(-2,99,30,20);
+   if(level==1)tent(20,101,0xad6d32);else mill(24,104);
+   fort(92,103,level,color);
+  }
   else{
    for(int j=0;j<4;j++)block(51+j*22,105,19,28+noise(j,2,key)%33,level);
    banner(74,76,color,14);
@@ -217,14 +247,15 @@ struct TownArt : Atlas {
    else mill(19,111);
   }
   for(int j=0;j<4;j++)pine(122+j*5,112+j*3,15+j,j%2);
-  if(level<5){
+  if(level==0){tent(57,126,0xcf7c47);tent(114,131,0xc17a32);}
+  else if(level<5){
    cottage(58,126,22,level,0xf5531e,true);cottage(113,131,25,level,0xc64025,false);
   }else{block(60,125,22,32,level);block(115,130,27,26,level);}
   if(c.homes>6)cottage(8,145,22,level,0xaa2d2a,false);
   else wheat(-5,131,21,17);
   for(int j=0;j<3;j++)pine(23+j*7,147-j*2,16+j,j%2);
-  if(level<6)cottage(69,154,23,level,0xff8324,true);else block(69,154,21,28,level);
-  stall(115,156);
+  if(!level)tent(69,154,0xc88957);else if(level<6)cottage(69,154,23,level,0xff8324,true);else block(69,154,21,28,level);
+  if(!level)hearth(115,149);else stall(115,156);
   bridge();
   if(level>4){
    span(0,169,135,0x444256);span(0,172,135,0x444256);
@@ -234,15 +265,16 @@ struct TownArt : Atlas {
   }
   if(c.homes>9)cottage(65,193,21,level,0xd23924,false);
   else wheat(57,179,19,12);
-  if(level<6)cottage(117,194,29,level,0xe83e1e,true);else block(118,194,28,33,level);
+  if(!level)tent(117,194,0xe4b45c);else if(level<6)cottage(117,194,29,level,0xe83e1e,true);else block(118,194,28,33,level);
   for(int j=0;j<4;j++)pine(4+j*5,199+j*4,13+j*3,j%2);
   if(c.port)ship(river(190+wave(time/4,39)),190+wave(time/4,39));
-  wheat(99,205,42,24);cottage(48,226,25,level,0xff6d22,true);
+  if(!level){tent(48,226,0xe48742);for(int j=0;j<5;j++)pine(109+j*5,220+j,18,j%2);}
+  else{wheat(99,205,42,24);cottage(48,226,25,level,0xff6d22,true);}
   pine(68,229,17,0);pine(4,239,24,1);pine(116,242,22,0);pine(128,236,30,0);
   for(int j=0;j<4;j++){
    auto&p=c.people[j];
    int x=j==0?82+wave(time/3,17):j==1?5+wave(time/2,77):j==2?87+wave(time/4,14):69+wave(time/2,38);
-   int y=j==0?112+wave(time/4,40):j==1?167+sq(x-40)/240:j==2?172+wave(time/4,40):132;
+   int y=j==0?112+wave(time/4,40):j==1?167+squareInt(x-40)/240:j==2?172+wave(time/4,40):132;
    citizen(x,y,p.hp<35?red:flag[(c.k+p.job+j)%NK],time/4+j);
   }
   if(w.enemy(c.k)>=0)for(int j=0;j<4;j++){
@@ -273,6 +305,11 @@ struct TownArt : Atlas {
     box(x-1,y-11,3,3,lamp);dot(x,y-10,white);
     span(x-2,y,5,0xb38a5f);
    }else box(x,y-10,1,2,0xfdd585);
+  }
+  if(s.launched){
+   int u=(time/2)%190-23;
+   span(u-11,34,11,0x56b0cc);span(u-4,34,7,lamp);
+   dot(u,33,white);dot(u,35,white);
   }
   if(i%2)for(auto&row:pix)for(int col=0;col<67;col++){
    auto pixel=row[col];row[col]=row[134-col];row[134-col]=pixel;

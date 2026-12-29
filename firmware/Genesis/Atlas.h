@@ -149,7 +149,7 @@ struct Atlas : Art {
     if(r>7+w.nation[c.k].era+c.homes/8)continue;
     RGB col=tint(flag[c.k],ink,c.k==selected?12:85);
     for(int b=-r;b<=r;b++)for(int a=-r;a<=r;a++){
-     int d=a*a+b*b;if(d<=r*r&&(r==0||d>sq(r-1))&&land(w.at(c.x+a,c.y+b)))dot(c.x+a+3,c.y+b+24,col);
+     int d=a*a+b*b;if(d<=r*r&&(r==0||d>squareInt(r-1))&&land(w.at(c.x+a,c.y+b)))dot(c.x+a+3,c.y+b+24,col);
     }
    }
   }
