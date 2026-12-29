@@ -1,0 +1,69 @@
+name: FREEzzz Maps BW - Offline SD data
+on:
+  push:
+    branches: [build/freezzz-maps-bw]
+    paths:
+      - 'tools/bw_maps/**'
+      - '.github/workflows/bw-maps-data.yml'
+      - 'firmware/FreezzzMaps/MapsCore.h'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download exact regional OSM snapshot and prepare input
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/bw-input /tmp/bw-out/FREEzzzMaps
+          curl -fL --retry 4 https://download.geofabrik.de/europe/germany/baden-wuerttemberg-261227.osm.pbf -o /tmp/bw-input/bw.osm.pbf
+          echo "678d4486c84f984213d7c721dd06ab4717952ccf2032568d28e4f689b5d707e7  /tmp/bw-input/bw.osm.pbf" | sha256sum -c
+          sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends osmium-tool
+          osmium renumber /tmp/bw-input/bw.osm.pbf -o /tmp/bw-input/bw-dense.osm.pbf
+      - name: Build pinned RoutingKit and conversion tool
+        run: |
+          set -euo pipefail
+          git clone https://github.com/RoutingKit/RoutingKit.git /tmp/routingkit
+          git -C /tmp/routingkit checkout a413c4647b4c0663d95e1f08ecedc011689ea6c0
+          make -C /tmp/routingkit -j4 lib/libroutingkit.a
+          g++ -std=c++17 -O3 -march=native -I /tmp/routingkit/include tools/bw_maps/prepare.cpp /tmp/routingkit/lib/libroutingkit.a -lz -fopenmp -pthread -o /tmp/bw-prepare
+      - name: Pack real road geometry and contraction hierarchy
+        run: |
+          set -euo pipefail
+          OMP_NUM_THREADS=4 /tmp/bw-prepare /tmp/bw-input/bw-dense.osm.pbf /tmp/bw-out/FREEzzzMaps
+          cp /tmp/routingkit/LICENSE /tmp/bw-out/FREEzzzMaps/ROUTINGKIT-LICENSE.txt
+          python3 tools/bw_maps/finish_pack.py /tmp/bw-out/FREEzzzMaps
+      - name: Validate 90 real route queries against the independent reference solver
+        run: |
+          set -euo pipefail
+          g++ -std=c++17 -O2 tools/bw_maps/test_routes.cpp -o /tmp/bw-test
+          /tmp/bw-test /tmp/bw-out/FREEzzzMaps
+          cd /tmp/bw-out
+          zip -q -1 -r "$GITHUB_WORKSPACE/FREEzzzMaps-Baden-Wuerttemberg-SD.zip" FREEzzzMaps
+          cd "$GITHUB_WORKSPACE"
+          sha256sum FREEzzzMaps-Baden-Wuerttemberg-SD.zip > FREEzzzMaps-Baden-Wuerttemberg-SD.zip.sha256
+          unzip -t FREEzzzMaps-Baden-Wuerttemberg-SD.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FREEzzzMaps-Baden-Wuerttemberg-SD
+          path: |
+            FREEzzzMaps-Baden-Wuerttemberg-SD.zip
+            FREEzzzMaps-Baden-Wuerttemberg-SD.zip.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish regional map pack as explicitly requested download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=bw-maps-2026-12-27-v1
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title "FREEzzz Maps BW — offline microSD map" --notes "Baden-Württemberg road maps and offline route indexes. Extract FREEzzzMaps into the microSD root. © OpenStreetMap contributors (ODbL 1.0); snapshot Geofabrik 2026-12-27. Route estimates only; observe road signs."
+          fi
+          gh release upload "$tag" FREEzzzMaps-Baden-Wuerttemberg-SD.zip FREEzzzMaps-Baden-Wuerttemberg-SD.zip.sha256 --clobber
