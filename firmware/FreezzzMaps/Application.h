@@ -38,7 +38,7 @@ void messagePage(const char*title,const char*ln1,const char*ln2="",const char*ln
 }
 void deleteRoute(){SD.remove(TEMP);route=RouteResult();}
 void clearRoute(){deleteRoute();hasStart=hasFinish=false;msg("");}
-void fitRoute(){if(route.status==OK&&route.points){view.fit(route);view.clamp(meta);dirty=true;savePreferences();}}
+void fitRoute(){if(route.status==BW::OK&&route.points){view.fit(route);view.clamp(meta);dirty=true;savePreferences();}}
 bool calcRoute(){
  if(!hasStart||!hasFinish){msg(tr("НУЖНЫ 2 ТОЧКИ","2 PUNKTE WAEHLEN"));return false;}
  deleteRoute();messagePage(tr("МАРШРУТ","ROUTE"),tr("РАСЧЁТ ОФЛАЙН","OFFLINE BERECHNUNG"),tr("DEL ОТМЕНА","DEL ABBRUCH"));
@@ -49,14 +49,14 @@ bool calcRoute(){
  auto keep=[&](){M5Cardputer.update();yield();if(M5Cardputer.BtnA.wasPressed())return false;if(M5Cardputer.Keyboard.isChange()&&M5Cardputer.Keyboard.isPressed()&&M5Cardputer.Keyboard.keysState().del)return false;return true;};
  auto run=[&](uint32_t cap){Solver<SDIO,decltype(emit),decltype(keep)> solver(io,meta,emit,keep);return solver.run(start.start,finish.end,cap);};
  route=run(4096);
- if(route.status==TOO_LARGE){file.close();SD.remove(TEMP);file=SD.open(TEMP,FILE_WRITE);buffered=0;writeOK=bool(file);if(writeOK)route=run(8192);}
- if(route.status==OK&&route.points==0){Pt p{start.x,start.y};emit(p);route.points=1;route.min=route.max=p;}
- bool wrote=flush();file.close();if(!wrote)route.status=DATA_ERROR;
+ if(route.status==BW::TOO_LARGE){file.close();SD.remove(TEMP);file=SD.open(TEMP,FILE_WRITE);buffered=0;writeOK=bool(file);if(writeOK)route=run(8192);}
+ if(route.status==BW::OK&&route.points==0){Pt p{start.x,start.y};emit(p);route.points=1;route.min=route.max=p;}
+ bool wrote=flush();file.close();if(!wrote)route.status=BW::DATA_ERROR;
  switch(route.status){
-  case OK:msg("");fitRoute();return true;
-  case NO_PATH:msg(tr("ПУТИ НЕТ В РЕГИОНЕ","KEIN WEG IN BW"));break;
-  case TOO_LARGE:case NO_RAM:msg(tr("МАЛО ПАМЯТИ","ZU WENIG RAM"));break;
-  case CANCELLED:msg(tr("ОТМЕНЕНО","ABGEBROCHEN"));break;
+  case BW::OK:msg("");fitRoute();return true;
+  case BW::NO_PATH:msg(tr("ПУТИ НЕТ В РЕГИОНЕ","KEIN WEG IN BW"));break;
+  case BW::TOO_LARGE:case BW::NO_RAM:msg(tr("МАЛО ПАМЯТИ","ZU WENIG RAM"));break;
+  case BW::CANCELLED:msg(tr("ОТМЕНЕНО","ABGEBROCHEN"));break;
   default:msg(tr("ОШИБКА ДАННЫХ SD","SD DATENFEHLER"));break;
  }
  SD.remove(TEMP);return false;
@@ -69,7 +69,7 @@ void setPoint(bool destination){
  if(hasStart&&hasFinish)calcRoute();
 }
 bool drawRoute(){
- if(route.status!=OK||!route.points)return true;
+ if(route.status!=BW::OK||!route.points)return true;
  File f=SD.open(TEMP,FILE_READ);if(!f||f.size()!=uint64_t(route.points)*sizeof(Pt))return false;
  Pt block[64],last{};bool first=true;uint32_t rem=route.points;
  while(rem){unsigned n=minI(rem,64);size_t bytes=n*sizeof(Pt);if(f.read((uint8_t*)block,bytes)!=bytes){f.close();return false;}for(unsigned j=0;j<n;j++){Pt p=block[j];if(!valid(p)){f.close();return false;}if(!first)view.segment(last,p,ROUTE,true);first=false;last=p;}rem-=n;yield();}

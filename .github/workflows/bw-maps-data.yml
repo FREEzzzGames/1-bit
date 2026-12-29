@@ -11,6 +11,7 @@ permissions:
   contents: write
 jobs:
   data:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'data pack')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
