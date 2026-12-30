@@ -1,0 +1,140 @@
+namespace kinetic
+
+priv fn brand(mut p: [u8], s: [i32]) {
+    for i in 0..3 {
+        let x = 5 + i.to_i32() * 4
+        line(mut p, x, 11, x + 3, 5, 128)
+        line(mut p, x + 1, 11, x + 4, 5, 128)
+    }
+    label(mut p, 23, 6, "KINETIC", 1, 49)
+    for i in 0..4 {
+        let col: i32 = if i.to_i32() == s[1] { 128 } else { 14 }
+        rect(mut p, 90 + i.to_i32() * 10, 7, 8, 3, col)
+    }
+}
+
+priv fn title(mut p: [u8], s: [i32], name: str) {
+    label(mut p, 6, 19, name, 2, 61)
+    if s[3] == 0 {
+        rect(mut p, 91, 26, 2, 4, 38)
+        rect(mut p, 95, 23, 2, 7, 38)
+        rect(mut p, 99, 20, 2, 10, 38)
+    } else {
+        line(mut p, 92, 22, 99, 29, 26)
+        line(mut p, 92, 29, 99, 22, 26)
+    }
+    digits(mut p, 110, 19, s[1] + 1, 2, 2, 128)
+}
+
+priv fn readout(mut p: [u8], main: i32, unit: str, alt: i32, other: str) {
+    digits(mut p, 6, 183, main, 3, 2, 61)
+    label(mut p, 39, 189, unit, 1, 43)
+    digits(mut p, 81, 182, alt, 4, 2, 134)
+    label(mut p, 81, 198, other, 1, 37)
+}
+
+priv fn hint(mut p: [u8], s: [i32], first: str, second: str) {
+    if s[12] > 0 {
+        rect(mut p, 5, 205, 125, 14, 88)
+        if has(s[0], 16384) {
+            label(mut p, 13, 209, "IMU READY    AXIS", 1, 62)
+            digits(mut p, 114, 209, s[13] + 1, 1, 1, 63)
+        } else {
+            label(mut p, 14, 209, "KEYBOARD MODE", 1, 62)
+        }
+    } else {
+        label(mut p, 6, 211, first, 1, 53)
+        label(mut p, 73, 211, second, 1, 53)
+    }
+    rect(mut p, 5, 222, 125, 1, 13)
+    label(mut p, 6, 228, "TAB NEXT", 1, 128)
+    label(mut p, 53, 228, "P TINT", 1, 39)
+    label(mut p, 99, 228, "K HELP", 1, 39)
+}
+
+priv fn panel(mut p: [u8], s: [i32]) {
+    brand(mut p, s)
+    if s[1] == 0 {
+        title(mut p, s, "ROTOR")
+        let rpm = magnitude(s[17]) / 15
+        readout(mut p, rpm, "RPM", s[20], "TURNS")
+        if s[18] < 0 { label(mut p, 6, 198, "< LEFT", 1, 36) }
+        else { label(mut p, 6, 198, "RIGHT >", 1, 36) }
+        hint(mut p, s, "SPACE SPIN", "ENTER BRAKE")
+    } else if s[1] == 1 {
+        title(mut p, s, "POP")
+        readout(mut p, s[66], "/16", s[65], "POPS")
+        if s[67] > 0 { label(mut p, 6, 198, "FLIPPING", 1, 128) }
+        else { label(mut p, 6, 198, "PRESSED", 1, 36) }
+        hint(mut p, s, "KEYS / SPACE", "ENTER FLIP")
+    } else if s[1] == 2 {
+        title(mut p, s, "FLUX")
+        let speed = clip(s[161] / 4, 0, 999)
+        readout(mut p, speed, "HIT", s[164], "CLICKS")
+        if has(s[0], 1) { label(mut p, 6, 198, "MAGNET", 1, 128) }
+        else { label(mut p, 6, 198, "TILT / WASD", 1, 36) }
+        hint(mut p, s, "SPACE PULL", "ENTER BURST")
+    } else {
+        title(mut p, s, "CLICK")
+        if s[175] == 1 { label(mut p, 6, 183, "DOWN", 2, 128) }
+        else { label(mut p, 6, 183, "UP", 2, 62) }
+        label(mut p, 6, 198, "SWITCH", 1, 36)
+        for i in 0..10 {
+            let col: i32 = if s[171] > i.to_i32() * 32 { 128 } else { 15 }
+            rect(mut p, 58 + i.to_i32() * 7, 183, 5, 11, col)
+        }
+        label(mut p, 58, 198, "TRAVEL", 1, 36)
+        hint(mut p, s, "SPACE CLICK", "ENTER ZERO")
+    }
+}
+
+priv fn item(mut p: [u8], y: i32, key: str, text: str) {
+    label(mut p, 6, y, key, 1, 138)
+    label(mut p, 46, y, text, 1, 54)
+}
+
+priv fn help(mut p: [u8], s: [i32]) {
+    brand(mut p, s)
+    title(mut p, s, "KEYS")
+    rect(mut p, 5, 38, 125, 1, 16)
+    item(mut p, 46, "TAB / T", "NEXT TOY")
+    item(mut p, 60, "J", "PREVIOUS TOY")
+    item(mut p, 74, "P", "PALETTE")
+    digits(mut p, 121, 74, s[2] + 1, 1, 1, 128)
+    if s[3] == 0 { item(mut p, 88, "M", "SOUND ON") }
+    else { item(mut p, 88, "M", "SOUND OFF") }
+    item(mut p, 102, "L", "BRIGHTNESS")
+    digits(mut p, 121, 102, s[8] + 1, 1, 1, 128)
+    item(mut p, 116, "I", "ZERO TILT")
+    item(mut p, 130, "O", "TILT AXIS")
+    digits(mut p, 121, 130, s[13] + 1, 1, 1, 128)
+    rect(mut p, 5, 143, 125, 1, 16)
+    if s[1] == 0 {
+        item(mut p, 152, "A / D", "LEFT / RIGHT")
+        item(mut p, 166, "SPACE", "FLICK ROTOR")
+        item(mut p, 180, "ENTER", "HOLD TO BRAKE")
+        item(mut p, 194, "TWIST", "USE GYRO")
+    } else if s[1] == 1 {
+        item(mut p, 152, "1234", "QWER ASDF ZXCV")
+        item(mut p, 166, "TILT", "SELECT A CAP")
+        item(mut p, 180, "SPACE", "POP CAP")
+        item(mut p, 194, "ENTER", "FLIP BOARD")
+    } else if s[1] == 2 {
+        item(mut p, 152, "WASD", "ROLL MARBLES")
+        item(mut p, 166, "TILT", "USE GRAVITY")
+        item(mut p, 180, "SPACE", "HOLD MAGNET")
+        item(mut p, 194, "ENTER", "PUSH AWAY")
+    } else {
+        item(mut p, 152, "SPACE", "CLICK KEY")
+        item(mut p, 166, "HOLD", "COMPRESS SPRING")
+        item(mut p, 180, "ENTER", "CLEAR COUNT")
+    }
+    if has(s[0], 16384) {
+        label(mut p, 6, 210, "IMU", 1, 40)
+        line(mut p, 28, 213, 127, 213, 15)
+        disc(mut p, 78 + s[10] / 4, 213 + s[11] / 27, 2, 128)
+    } else { label(mut p, 6, 210, "IMU OFF / KEYS ACTIVE", 1, 35) }
+    rect(mut p, 5, 222, 125, 1, 14)
+    label(mut p, 6, 228, "K BACK", 1, 128)
+    label(mut p, 86, 228, "KINETIC 1", 1, 39)
+}

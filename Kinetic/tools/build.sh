@@ -33,9 +33,9 @@ if [ -z "$rt" ]; then
   rt="$stage/wasm-rt.h"
 fi
 { echo '#define WASM_RT_USE_MMAP 0'; echo '#define WASM_RT_MEMCHECK_BOUNDS_CHECK 1'; cat "$rt"; } > Cardputer/wasm-rt.h
-cat Cardputer/flux.h | tail -65
+grep "w2c_flux_frame(" Cardputer/flux.h
 wc -c build/kinetic.wasm Cardputer/flux.c
 cc -std=gnu17 -O2 -c Cardputer/flux.c -o build/flux.o
-nm -u build/flux.o
+
 cc -std=gnu17 -O2 -Wall -Werror -ICardputer Cardputer/machine.c build/flux.o tools/play.c -lm -o build/play
 build/play

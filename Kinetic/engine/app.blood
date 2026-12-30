@@ -66,7 +66,8 @@ pub fn frame(mut s: [i32], mut screen: [u8], down: i32, tx: i32, ty: i32, twist:
             clicker(mut s, down, hit)
             keycap(mut screen, s)
         }
-    }
+        panel(mut screen, s)
+    } else { help(mut screen, s) }
     if s[3] == 1 { s[5] = 0 }
     s[5]
 }

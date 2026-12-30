@@ -27,3 +27,24 @@ jobs:
           name: Kinetic-engine
           path: Kinetic/build/kinetic.wasm
           if-no-files-found: error
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Cardputer board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Compile the Xtensa application
+        working-directory: Kinetic
+        run: |
+          set -euo pipefail
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/esp32 Cardputer
+          cp build/esp32/Cardputer.ino.bin FREEzzz-KINETIC-ADV.bin
+          python3 tools/verify.py FREEzzz-KINETIC-ADV.bin
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FREEzzz-KINETIC-ADV
+          path: Kinetic/FREEzzz-KINETIC-ADV.bin
+          retention-days: 60
+          if-no-files-found: error
