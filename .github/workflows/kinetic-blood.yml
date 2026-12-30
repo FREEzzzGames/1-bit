@@ -16,6 +16,7 @@ jobs:
       - name: Check Blood, run tests and lower freestanding Wasm to C
         run: |
           set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
           if ! command -v wasm-ld >/dev/null; then
             sudo apt-get -qq update
             sudo apt-get -qq install -y lld

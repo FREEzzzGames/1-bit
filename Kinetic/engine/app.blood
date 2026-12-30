@@ -9,8 +9,8 @@ pub fn frame(mut s: [i32], mut screen: [u8], down: i32, tx: i32, ty: i32, twist:
     s[5] = 0
     if s[18] == 0 { s[18] = 1 }
     spin(mut s, down, hit, clip(twist, -500, 500))
-    let x = 67 + 40 * wave(s[16]) / 1024 + clip(tx, -8, 8)
-    let y = 110 - 40 * wave(s[16] + 9000) / 1024 + clip(ty, -8, 8)
-    screen[(135 * y + x).to_u64()] = 255
+    if s[511] == 0 { screen_palette(mut s) }
+    rect(mut screen, 0, 0, 135, 240, 2)
+    rotor(mut screen, s)
     s[5]
 }

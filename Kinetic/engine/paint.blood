@@ -1,0 +1,80 @@
+// Indexed colour. The first 64 levels are steel, followed by two enamel ramps.
+namespace kinetic
+
+priv fn screen_palette(mut s: [i32]) {
+    let a: i32 = 0xff2949
+    let b: i32 = 0xffb157
+    if s[2] == 1 { a = 0x07dfdd; b = 0x9d8aff }
+    if s[2] == 2 { a = 0xb9fb23; b = 0x50cfff }
+    if s[2] == 3 { a = 0xd467ff; b = 0xff7c9a }
+    if s[2] == 4 { a = 0xffad27; b = 0xff4c20 }
+    if s[2] == 5 { a = 0xe9efff; b = 0x9098a8 }
+    for i in 0..256 {
+        let v = i.to_i32()
+        let c: i32 = 0
+        if v < 64 {
+            let r = v * 4
+            let g = clip(v * 4 + 1 + v / 4, 0, 255)
+            let blue = clip(v * 4 + 3 + v / 2, 0, 255)
+            c = r * 65536 + g * 256 + blue
+        } else {
+            let hue = if v < 160 { a } else { b }
+            let n = (v - 64) % 96
+            let light = clip(n, 0, 64)
+            let snow = clip(n - 64, 0, 31)
+            let r = ((hue / 65536) * light / 64 * (32 - snow) + snow * 255) / 32
+            let g = ((hue / 256 % 256) * light / 64 * (32 - snow) + snow * 255) / 32
+            let blue = ((hue % 256) * light / 64 * (32 - snow) + snow * 255) / 32
+            c = r * 65536 + g * 256 + blue
+        }
+        s[256 + i] = c
+    }
+}
+
+@inline
+priv fn dot(mut p: [u8], x: i32, y: i32, color: i32) {
+    if x >= 0 && x < 135 && y >= 0 && y < 240 {
+        p[(y * 135 + x).to_u64()] = color.to_u8()
+    }
+}
+
+priv fn rect(mut p: [u8], x: i32, y: i32, w: i32, h: i32, c: i32) {
+    let stop = clip(x + w, 0, 135)
+    let first = clip(x, 0, 135)
+    let last = clip(y + h, 0, 240)
+    let row = clip(y, 0, 240)
+    while row < last {
+        let pos = row * 135 + first
+        let end = row * 135 + stop
+        while pos < end {
+            p[pos.to_u64()] = c.to_u8()
+            pos += 1
+        }
+        row += 1
+    }
+}
+
+priv fn line(mut p: [u8], ax: i32, ay: i32, bx: i32, by: i32, c: i32) {
+    let dx = magnitude(bx - ax)
+    let dy = magnitude(by - ay)
+    let n = if dx > dy { dx } else { dy }
+    if n == 0 { dot(mut p, ax, ay, c); return }
+    let i: i32 = 0
+    while i <= n {
+        dot(mut p, ax + (bx - ax) * i / n, ay + (by - ay) * i / n, c)
+        i += 1
+    }
+}
+
+// Scanline discs. Reuse the half width of the previous row.
+priv fn disc(mut p: [u8], x: i32, y: i32, radius: i32, c: i32) {
+    let u = radius
+    let v: i32 = 0
+    let bound = radius * radius + radius / 2
+    while v <= radius {
+        while u * u + v * v > bound { u -= 1 }
+        rect(mut p, x - u, y + v, u * 2 + 1, 1, c)
+        if v != 0 { rect(mut p, x - u, y - v, u * 2 + 1, 1, c) }
+        v += 1
+    }
+}

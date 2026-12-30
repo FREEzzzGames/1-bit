@@ -4,7 +4,7 @@ cd "$(dirname "$0")"/..
 root=$PWD
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/bl" "$stage/wabt" build
+mkdir -p "$stage/bl" "$stage/wabt" build Cardputer
 fetch() {
   curl -fsSL --retry 4 -o "$stage/a.tgz" "$1"
   echo "$2  $stage/a.tgz" | sha256sum -c -
@@ -37,3 +37,5 @@ cat Cardputer/flux.h | tail -65
 wc -c build/kinetic.wasm Cardputer/flux.c
 cc -std=gnu17 -O2 -c Cardputer/flux.c -o build/flux.o
 nm -u build/flux.o
+cc -std=gnu17 -O2 -Wall -Werror -ICardputer Cardputer/machine.c build/flux.o tools/play.c -lm -o build/play
+build/play
