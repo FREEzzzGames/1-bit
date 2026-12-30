@@ -29,3 +29,5 @@ assert hashlib.sha256(raw[:end]).digest() == raw[end:]
 print(f"{image.name}: ESP32-S3 app, {len(raw)} bytes, {raw[1]} segments, checksum and digest OK")
 print(hashlib.sha256(raw).hexdigest(), image.name)
 
+for mark in (b"FLUX", b"1234QWERASDFZXCV", b"ROTOR", b"SPACE PULL"):
+    assert mark in raw

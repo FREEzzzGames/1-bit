@@ -26,6 +26,8 @@ BLOOD_CPU=-mno-simd128 BLOOD_WASM_LD="$stage/kinetic-ld" blood build kinetic.fra
 cd ..
 wasm-objdump -x build/kinetic.wasm | grep -E 'memory\[|__heap_base|frame>|Import\['
 node tools/check.mjs
+node tools/stress.mjs
+node tools/trace.mjs
 wasm2c build/kinetic.wasm -n flux -o Cardputer/flux.c
 rt=$(find "$stage/wabt" -name wasm-rt.h | head -1)
 if [ -z "$rt" ]; then
@@ -35,7 +37,8 @@ fi
 { echo '#define WASM_RT_USE_MMAP 0'; echo '#define WASM_RT_MEMCHECK_BOUNDS_CHECK 1'; cat "$rt"; } > Cardputer/wasm-rt.h
 grep "w2c_flux_frame(" Cardputer/flux.h
 wc -c build/kinetic.wasm Cardputer/flux.c
-cc -std=gnu17 -O2 -c Cardputer/flux.c -o build/flux.o
+cc -std=gnu17 -O2 -fstack-usage -c Cardputer/flux.c -o build/flux.o
+sort -k2 -nr build/flux.su | sed -n "1,4p"
 
 cc -std=gnu17 -O2 -Wall -Werror -ICardputer Cardputer/machine.c build/flux.o tools/play.c -lm -o build/play
 build/play

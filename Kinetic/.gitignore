@@ -1,0 +1,6 @@
+/build/
+/Cardputer/flux.c
+/Cardputer/flux.h
+/Cardputer/wasm-rt.h
+/preview/node_modules/
+*.bin

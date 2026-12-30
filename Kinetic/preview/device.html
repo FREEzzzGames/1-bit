@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<title>KINETIC · Cardputer ADV</title>
+<style>
+*{box-sizing:border-box} :root{--accent:#ff2949;--ink:#f7f7fa;color-scheme:dark;font-family:system-ui,-apple-system,Arial,sans-serif}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100svh;background:#0c0d10;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,canvas{touch-action:none;cursor:pointer;-webkit-touch-callout:none}
+button{color:inherit;background:#202126;border:0;border-radius:9px;font:inherit;min-height:45px;padding:0 12px;font-weight:600;letter-spacing:-.02em;transition:opacity .1s,transform .12s}
+button:hover{background:#2b2c33}button:active,button.on{transform:translateY(2px);opacity:.74}button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+main{width:min(920px,94vw);display:grid;grid-template-columns: minmax(295px,42fr) minmax(395px,58fr);align-items:center;gap:0 clamp(30px,5vw,85px);grid-template-areas:"screen brand" "screen nav" "screen notes" "screen act" "screen foot";padding:22px 0}
+header{grid-area:brand}
+.tag{font:600 11px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:#a6a8b3;display:flex;align-items:center;gap:9px}
+.mark{width:24px;height:13px;transform:skew(-26deg);background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 8px);margin-left:3px}
+h1{font-size:clamp(54px,7vw,87px);letter-spacing:-.069em;font-weight:850;font-style:italic;line-height:1;margin:8px 0 0 -3px}
+nav{grid-area:nav;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #33343b}
+nav button{padding:10px 0 13px;background:none;border-radius:0;text-align:center;color:#b9bbc3;border-bottom:3px solid transparent;font-size:15px}
+nav button.active{border-color:var(--accent);color:var(--ink)}
+#lcd{grid-area:screen;justify-self:center;display:flex;align-items:center;justify-content:center;position:relative;border-radius:18px;border:1px solid #323338;box-shadow:0 0 0 4px #15161a,0 20px 50px #0007;padding:10px;background:#08090b}
+canvas{display:block;width:min(34vw,36svh,360px);height:auto;aspect-ratio:9/16;image-rendering:pixelated;outline:none}
+#notes{grid-area:notes;min-height:88px}h2{font-size:25px;line-height:1.15;letter-spacing:-.04em;margin:0 0 10px}
+p{color:#babdc7;margin:0;font:400 16px/1.42 system-ui,sans-serif;max-width:400px}
+#act{grid-area:act;display:grid;grid-template-columns:1.1fr 1fr;gap:10px}#act button{display:flex;justify-content:center;align-items:center;gap:9px;min-height:62px}#fire{background:var(--accent);color:#07080c}
+kbd{font:600 11px/1.4 ui-monospace,monospace;border:1px solid currentColor;border-radius:4px;padding:1px 5px;opacity:.72}
+footer{grid-area:foot;display:flex;gap:7px;align-items:center;justify-content:space-between}
+footer button{font-size:14px;padding:0 9px;color:#dfe0e5;background:#18191e;flex:1}
+#palette::before{content:'';background:var(--accent);width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+@media(min-width:761px) and (max-height:635px){main{padding:12px 0}h1{font-size:48px}#act button{min-height:48px}#notes{min-height:83px}canvas{width: min(45svh,32vw)}}
+@media(max-width:760px) and (orientation:portrait), (max-width:600px){
+ main{max-width:464px;width:100%;padding:max(9px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+ main>*:not(#lcd){width:100%}header{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center}
+ .tag{font-size:9px;gap:5px;letter-spacing:.06em}.mark{width:16px;height:10px}
+ h1{font-size:26px;margin:0}nav button{font-size:14px;min-height:37px;padding:7px 0}
+ #lcd{background:transparent;box-shadow:none;padding:0;border:0}
+ canvas{width:clamp(163px,calc((100svh - 270px)*.5625),313px)}
+ #notes{min-height:38px;display:grid;place-content:center}h2,kbd{display:none}p{text-align:center;font-size:14px;line-height:1.3}
+ #act button{min-height:49px;font-size:16px}footer button{min-height:42px}
+}
+@media(max-width:760px) and (orientation:landscape) and (min-width:601px){
+ main{grid-template-columns:32fr 68fr;gap:6px 24px;padding:12px 0}h1{font-size:32px}.tag{font-size:9px}
+ canvas{width:48svh;max-width:30vw}nav button,#act button,footer button{min-height:38px;font-size:14px}nav button{padding:6px 0}
+ #notes{min-height:45px}h2,kbd{display:none}p{font-size:14px}
+}
+</style>
+<main>
+<header><div class="tag"><span class="mark"></span>Cardputer ADV · Blood</div><h1>KINETIC</h1></header>
+<nav aria-label="Режим"><button>Ротор</button><button>Поп-ит</button><button>Шарики</button><button>Кнопка</button></nav>
+<section id="lcd"><canvas width="135" height="240" aria-label="Экран Cardputer. Управляйте касанием или клавиатурой."></canvas></section>
+<section id="notes"><h2 id="title"></h2><p id="tip"></p></section>
+<section id="act"><button id="fire"><span></span><kbd>Space</kbd></button><button id="alt"><span></span><kbd>Enter</kbd></button></section>
+<footer><button id="palette">Цвет</button><button id="sound">Звук вкл.</button><button id="help">Клавиши</button></footer>
+</main>
+<script>
+'use strict';
+const data=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
+const engine=new WebAssembly.Instance(new WebAssembly.Module(data),{}).exports;
+engine.__wasm_call_ctors?.();
+const buf=engine.memory.buffer, state=new Int32Array(buf,30720,512), pix=new Uint8Array(buf,32768,32400);
+const $=q=>document.querySelector(q), tabs=[...document.querySelectorAll('nav button')],cv=$('canvas'),ctx=cv.getContext('2d',{alpha:false}),img=ctx.createImageData(135,240), raw=new Uint32Array(img.data.buffer),lut=new Uint32Array(256);
+const copy=[
+ ['Спиннер на подшипниках','Коснись спиннера или раскрути его пальцем. Чтобы остановить, зажми тормоз.','Разгон','Тормоз'],
+ ['Шестнадцать пузырьков','Нажимай пузырьки по одному. Когда продавишь все 16, поле перевернётся.','Продавить','Перевернуть'],
+ ['Магнитное поле','Наклоняй поле пальцем. Зажми «Магнит», затем нажми «Разбросать».','Магнит','Разбросать'],
+ ['Механический кликер','Зажми клавишу и отпусти. Счётчик срабатывает один раз за нажатие.','Нажать','Сбросить']];
+let ac,held=0,edge=0,touch=0,gx=0,gy=0,spin=0,stick=null,angle=0,oldMode=-1,oldHelp=-1,oldColor=-1,oldSound=-1;
+function audioReady(){try{if(!ac)ac=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
+function knock(hz){
+ if(!ac||ac.state!=='running'||hz<=0)return;
+ const b=ac.createBuffer(1,288,16000),out=b.getChannelData(0);let amp=.28,phase=0,seed=583;
+ for(let i=0;i<288;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;phase+=.00039269908*hz*(1+.35*amp/.28);out[i]=amp*(Math.sin(phase)+((seed>>>24)-128)/128*(i<24?.46:.065));amp*=.98}
+ const source=ac.createBufferSource();source.buffer=b;source.connect(ac.destination);source.start()
+}
+function ui(){
+ const m=state[1],h=state[4];
+ if(m!==oldMode||h!==oldHelp){
+  tabs.forEach((v,i)=>{v.classList.toggle('active',i===m);v.setAttribute('aria-pressed',String(i===m))});
+  const t=h?['Управление на Cardputer','Tab меняет режим, L регулирует яркость. На Cardputer I калибрует наклон, O меняет оси.','Назад','Дальше']:copy[m];
+  $('#title').textContent=t[0];$('#tip').textContent=t[1];$('#fire span').textContent=t[2];$('#alt span').textContent=t[3];$('#help').textContent=h?'Закрыть':'Клавиши';
+  oldMode=m;oldHelp=h;
+ }
+ if(oldColor!==state[2]){
+  for(let i=0;i<256;i++){const c=state[i+256];lut[i]=0xff000000|((c&255)<<16)|(c&65280)|(c>>>16)}
+  document.documentElement.style.setProperty('--accent','#'+state[384].toString(16).padStart(6,'0'));oldColor=state[2]
+ }
+ if(oldSound!==state[3]){$('#sound').textContent=state[3]?'Звук выкл.':'Звук вкл.';oldSound=state[3]}
+ cv.style.filter='brightness('+[.46,.72,1,1.15][state[8]]+')'
+}
+function tick(keys=held|edge|touch){
+ const click=engine.frame(30720,512,32768,32400,keys|16384,gx,gy,spin);
+ edge=spin=0;
+ ui();for(let i=0;i<pix.length;i++)raw[i]=lut[pix[i]];
+ ctx.putImageData(img,0,0);knock(click);
+}
+function pulse(key){tick(0);tick(key);tick(0)}
+function reset(){gx=gy=touch=held=edge=spin=0;stick=null;document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'))}
+function select(i){audioReady();reset();if(state[4])pulse(512);let d=(i+4-state[1])%4;if(d===3)pulse(4096);else while(d-->0)pulse(64)}
+tabs.forEach((el,i)=>el.onclick=()=>select(i));
+for(const [id,key] of [['#palette',128],['#sound',256],['#help',512]])$(id).onclick=()=>{audioReady();pulse(key)};
+const nav='adwstpmkiljo',pad='1234qwerasdfzxcv';
+function code(k){k=k.toLowerCase();if(k===' ')return 1;if(k==='enter')return 2;if(k==='tab')return 64;if(k==='escape'&&state[4])return 512;
+ let result=0;if(nav.includes(k))result|=4<<nav.indexOf(k);if(pad.includes(k))result|=32768<<pad.indexOf(k);return result}
+window.onkeydown=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let k=code(e.key);if(!k)return;e.preventDefault();if(!e.repeat){audioReady();if(state[4]&&k<4){pulse(k===1?512:64);return}held|=k;edge|=k;}};
+window.onkeyup=e=>{held&=~code(e.key);if(e.key==='Escape')held&=~512};
+for(const [el,k] of [[$('#fire'),1],[$('#alt'),2]]){
+ el.onpointerdown=e=>{audioReady();e.preventDefault();if(state[4]){pulse(k===1?512:64);return}el.setPointerCapture(e.pointerId);el.classList.add('on');touch|=k;edge|=k};
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{touch&=~k;el.classList.remove('on')};
+ el.onclick=e=>{if(e.detail===0)pulse(k)};
+}
+function gesture(e,start){
+ const rect=cv.getBoundingClientRect(),x=(e.clientX-rect.left)*135/rect.width,y=(e.clientY-rect.top)*240/rect.height;
+ if(start&&state[4]){pulse(512);return}
+ if(start&&y>221){pulse(x<48?64:x<93?128:512);return}
+ if(start&&y>=205){pulse(x<68?1:2);return}
+ switch(state[1]){
+ case 0:{
+   const a=Math.atan2(y-103,x-67);
+   if(start)edge|=1;else spin=Math.max(-500,Math.min(500,Math.round(Math.atan2(Math.sin(a-angle),Math.cos(a-angle))*1500)));angle=a;break}
+ case 1:{
+   const i=Math.round((x-20)/31),j=Math.round((y-56)/32);
+   if(i>=0&&i<4&&j>=0&&j<4&&Math.hypot(x-20-i*31,y-56-j*32)<16){
+     const key=32768<<(i+4*j);if(stick.last!==key){pulse(key);stick.last=key}
+   }break}
+ case 2:gx=Math.round((x-67)*2.9);gy=Math.round((y-105)*2.8);break;
+ case 3:if(start){touch|=1;edge|=1};break;
+ }
+}
+cv.onpointerdown=e=>{if(stick)return;audioReady();cv.setPointerCapture(e.pointerId);stick={id:e.pointerId};gesture(e,true)};
+cv.onpointermove=e=>{if(stick?.id===e.pointerId)gesture(e,false)};
+cv.onlostpointercapture=cv.onpointercancel=cv.onpointerup=e=>{if(stick?.id===e.pointerId){stick=null;gx=gy=0;touch&=~1}};
+window.onblur=reset;document.onvisibilitychange=reset;window.oncontextmenu=e=>e.preventDefault();
+tick();setInterval(()=>{if(!document.hidden)tick()},25);
+</script>
+</html>

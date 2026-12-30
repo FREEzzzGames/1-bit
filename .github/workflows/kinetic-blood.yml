@@ -27,6 +27,22 @@ jobs:
           name: Kinetic-engine
           path: Kinetic/build/kinetic.wasm
           if-no-files-found: error
+      - name: Bundle the offline preview and exercise touch and keyboard input
+        working-directory: Kinetic
+        run: |
+          set -euo pipefail
+          node preview/bundle.mjs
+          npm install --prefix preview --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          node preview/touch.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Kinetic-UI
+          path: |
+            Kinetic/build/KINETIC-Preview.html
+            Kinetic/build/d*.png
+          retention-days: 7
+          if-no-files-found: warn
       - uses: arduino/setup-arduino-cli@v2
       - name: Install Cardputer board and libraries
         run: |
