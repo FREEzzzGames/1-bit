@@ -5,7 +5,10 @@ import struct
 import sys
 
 firmware = Path("firmware/Tidefall")
-source = "\n".join(p.read_text() for p in firmware.iterdir() if p.name != "Terrain.h")
+source = "\n".join(
+    p.read_text(encoding="utf-8") for p in firmware.iterdir()
+    if p.is_file() and p.suffix in {".ino", ".h"} and p.name != "Terrain.h"
+)
 assert "pushImage(0,0,240,135" in source
 assert "lcd.width()!=240 || lcd.height()!=135" in source
 assert not any(x in source for x in ["WiFi", "HTTPClient", "BLEDevice", "BluetoothSerial", "SD.begin"])
