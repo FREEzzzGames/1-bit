@@ -1,0 +1,23 @@
+namespace kinetic
+
+test "rotation, sine and winding" {
+    assert wave(0) == 0
+    assert wave(9000) == 1024
+    assert wave(-9000) == -1024
+    assert turn(-1) == 35999
+    assert turn(72042) == 42
+}
+
+test "inertia, reverse and positive brake" {
+    let s: [i32; 32] = [0; 32]
+    s[18] = 1
+    spin(mut s, 1, 1, 0)
+    let speed = s[17]
+    assert speed > 2000
+    spin(mut s, 0, 0, 0)
+    assert s[17] > 0 && s[17] < speed
+    for _i in 0..30 { spin(mut s, 2, 0, 0) }
+    assert s[17] == 0
+    spin(mut s, 4, 4, 0)
+    assert s[17] < 0
+}

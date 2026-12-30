@@ -1,0 +1,16 @@
+// ABI: controls, accelerometer and gyro in, indexed framebuffer and click frequency out.
+namespace kinetic
+
+@export("frame")
+pub fn frame(mut s: [i32], mut screen: [u8], down: i32, tx: i32, ty: i32, twist: i32) -> i32 {
+    if s.len() < 512 || screen.len() != 32400 { return -1 }
+    let hit = down & (down ^ s[0])
+    s[0] = down
+    s[5] = 0
+    if s[18] == 0 { s[18] = 1 }
+    spin(mut s, down, hit, clip(twist, -500, 500))
+    let x = 67 + 40 * wave(s[16]) / 1024 + clip(tx, -8, 8)
+    let y = 110 - 40 * wave(s[16] + 9000) / 1024 + clip(ty, -8, 8)
+    screen[(135 * y + x).to_u64()] = 255
+    s[5]
+}

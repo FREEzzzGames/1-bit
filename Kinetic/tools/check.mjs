@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const {instance:{exports:e}} = await WebAssembly.instantiate(fs.readFileSync('build/kinetic.wasm'), {});
+console.log('heap start', e.__heap_base.value, 'memory', e.memory.buffer.byteLength);
+assert(e.__heap_base.value <= 30720);
+assert.equal(e.memory.buffer.byteLength,65536);
+e.__wasm_call_ctors?.();
+const s=new Int32Array(e.memory.buffer,30720,512);
+const input=(k=0)=>e.frame(30720,512,32768,32400,k,0,0,0);
+input();input(1);assert(s[17]>2000);
+for(let i=0;i<50;i++) input(2);
+assert.equal(s[17],0);
+input(4);assert(s[17]<0);
+console.log('Wasm spinner checks passed.');
