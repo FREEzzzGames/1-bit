@@ -1,0 +1,89 @@
+// Four keyboard rows control sixteen independent silicone caps.
+// Positions 32..47 are travel, 48..63 are the two stable states.
+namespace kinetic
+
+priv fn pop_board(mut s: [i32], hit: i32) {
+    if s[67] > 0 { s[67] -= 1 }
+    if s[68] > 0 { s[68] -= 1 }
+    let count: i32 = 0
+    let mask: i32 = 32768
+    if magnitude(s[10]) > 25 || magnitude(s[11]) > 25 {
+        let col = clip((s[10] + 124) / 62, 0, 3)
+        let row = clip((s[11] + 124) / 62, 0, 3)
+        s[64] = row * 4 + col
+    }
+    let flip = has(hit, 2) || s[67] == 1
+    if flip {
+        s[70] = 1 - s[70]
+        s[71] = (s[71] + 1) % 1000
+        s[67] = 0
+        s[5] = 215
+    }
+    for i in 0..16 {
+        let n = i.to_i32()
+        let key = has(hit, mask)
+        if flip {
+            s[48 + i] = 0
+        } else if key || (has(hit, 1) && s[64] == n) {
+            s[64] = n
+            s[48 + i] = 1 - s[48 + i]
+            s[68] = 7
+            s[69] = n
+            s[65] = (s[65] + 1) % 10000
+            s[5] = 335 + n * 16 + (1 - s[48 + i]) * 310
+        }
+        let v = s[32 + i]
+        if s[48 + i] == 1 {
+            count += 1
+            s[32 + i] = clip(v + 3, 0, 8)
+        } else {
+            s[32 + i] = clip(v - 2, 0, 8)
+        }
+        if n < 15 { mask *= 2 }
+    }
+    if count == 16 && s[66] < 16 { s[67] = 15 }
+    if count < 16 { s[67] = 0 }
+    s[66] = count
+}
+
+priv fn draw_pop(mut p: [u8], s: [i32]) {
+    let ids = "1234QWERASDFZXCV"
+    for i in 0..16 {
+        let n = i.to_i32()
+        let x = 20 + n % 4 * 31
+        let y = 56 + n / 4 * 32
+        let travel = s[32 + i]
+        let tint: i32 = if (n / 4 + s[70]) % 2 == 0 { 64 } else { 160 }
+        if n == s[64] {
+            disc(mut p, x, y, 15, 58)
+        } else {
+            disc(mut p, x, y + 1, 15, 11)
+        }
+        disc(mut p, x, y, 14, 1)
+        disc(mut p, x, y + 1, 12, tint + 24)
+        if travel < 5 {
+            let r = 12 - travel / 2
+            let cy = y - 2 + travel
+            disc(mut p, x, cy, r, tint + 44)
+            disc(mut p, x, cy - 1, r - 1, tint + 62)
+            disc(mut p, x - 1, cy - 2, r - 3, tint + 69)
+            line(mut p, x - 6, cy - 6, x - 3, cy - 8, tint + 89)
+            dot(mut p, x - 7, cy - 4, tint + 93)
+            letter(mut p, x - 2, cy - 2, ids.byte(i).to_i32(), 1, 2)
+        } else {
+            disc(mut p, x, y, 12, tint + 8)
+            disc(mut p, x, y + 2, 10, tint + 20)
+            disc(mut p, x, y + 1, 9, tint + 14)
+            line(mut p, x - 4, y + 10, x + 4, y + 10, tint + 47)
+            letter(mut p, x - 2, y - 2, ids.byte(i).to_i32(), 1, tint + 72)
+        }
+        if s[68] > 0 && n == s[69] {
+            for j in 0..4 {
+                let lx: i32 = if j % 2 == 0 { -1 } else { 1 }
+                let ly: i32 = if j < 2 { -1 } else { 1 }
+                let a = 15 - s[68] / 2
+                line(mut p, x + a * lx, y + a * ly, x + 14 * lx, y + 14 * ly, 62)
+            }
+        }
+    }
+}

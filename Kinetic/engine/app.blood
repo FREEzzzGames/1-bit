@@ -1,16 +1,72 @@
-// ABI: controls, accelerometer and gyro in, indexed framebuffer and click frequency out.
+// One 25 ms tick, little-endian i32 state, row-major colour indices.
+// 0..15 control, 16..31 rotor, 32..79 caps, 80..169 balls, 170..175 switch,
+// 256..511 RGB888 palette. The device port owns input and LCD conversion only.
 namespace kinetic
+
+priv fn sensors(mut s: [i32], tx: i32, ty: i32) {
+    let x = clip(tx, -180, 180)
+    let y = clip(ty, -180, 180)
+    if s[13] >= 4 { x = -x }
+    for _i in 0..(s[13] % 4).to_u64() {
+        let tmp = x
+        x = -y
+        y = tmp
+    }
+    s[10] = (s[10] * 3 + x * 2) / 5
+    s[11] = (s[11] * 3 + y * 2) / 5
+}
+
+priv fn controls(mut s: [i32], hit: i32) {
+    if s[18] == 0 {
+        s[18] = 1
+        s[8] = 2
+        s[64] = 5
+        screen_palette(mut s)
+    }
+    if has(hit, 64) || has(hit, 4096) {
+        let delta: i32 = if has(hit, 64) { 1 } else { 3 }
+        s[1] = (s[1] + delta) % 4
+        s[4] = 0
+        s[5] = 550
+    }
+    if has(hit, 128) {
+        s[2] = (s[2] + 1) % 6
+        screen_palette(mut s)
+        s[5] = 770
+    }
+    if has(hit, 256) { s[3] = 1 - s[3]; s[5] = 720 }
+    if has(hit, 512) { s[4] = 1 - s[4]; s[5] = 380 }
+    if has(hit, 1024) { s[12] = 43; s[10] = 0; s[11] = 0; s[5] = 460 }
+    if has(hit, 2048) { s[8] = (s[8] + 1) % 4; s[5] = 620 }
+    if has(hit, 8192) { s[13] = (s[13] + 1) % 8; s[5] = 570; s[12] = 44 }
+}
 
 @export("frame")
 pub fn frame(mut s: [i32], mut screen: [u8], down: i32, tx: i32, ty: i32, twist: i32) -> i32 {
-    if s.len() < 512 || screen.len() != 32400 { return -1 }
+    if s.len() != 512 || screen.len() != 32400 { return -1 }
     let hit = down & (down ^ s[0])
     s[0] = down
     s[5] = 0
-    if s[18] == 0 { s[18] = 1 }
-    spin(mut s, down, hit, clip(twist, -500, 500))
-    if s[511] == 0 { screen_palette(mut s) }
+    s[6] = (s[6] + 1) % 36000
+    if s[12] > 0 { s[12] -= 1 }
+    controls(mut s, hit)
+    sensors(mut s, tx, ty)
     rect(mut screen, 0, 0, 135, 240, 2)
-    rotor(mut screen, s)
+    if s[4] == 0 {
+        if s[1] == 0 {
+            spin(mut s, down, hit, clip(twist, -500, 500))
+            rotor(mut screen, s)
+        } else if s[1] == 1 {
+            pop_board(mut s, hit)
+            draw_pop(mut screen, s)
+        } else if s[1] == 2 {
+            marbles(mut s, down, hit)
+            draw_marbles(mut screen, s)
+        } else {
+            clicker(mut s, down, hit)
+            keycap(mut screen, s)
+        }
+    }
+    if s[3] == 1 { s[5] = 0 }
     s[5]
 }

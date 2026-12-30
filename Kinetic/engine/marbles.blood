@@ -1,0 +1,146 @@
+// Twenty equal masses, Q6 positions, split steps and normal impulses.
+// One state block = x, y, vx, vy in 64ths of a pixel per frame.
+namespace kinetic
+
+priv fn root_int(v: i32) -> i32 {
+    if v < 1 { return 0 }
+    let r: i32 = 1
+    while r * r < v { r *= 2 }
+    let n = (r + v / r) / 2
+    while n < r { r = n; n = (r + v / r) / 2 }
+    r
+}
+
+priv fn scatter(mut s: [i32]) {
+    for i in 0..20 {
+        let index = 80 + i * 4
+        let n = i.to_i32()
+        s[index] = (21 + n % 5 * 23 + n / 5 % 2) * 64
+        s[index + 1] = (63 + n / 5 * 28) * 64
+        s[index + 2] = wave(n * 13750) / 6
+        s[index + 3] = wave(n * 13750 + 9000) / 6
+    }
+}
+
+priv fn collide(mut s: [i32], i: u64, j: u64) {
+    let x = s[j] - s[i]
+    if magnitude(x) >= 1536 { return }
+    let y = s[j + 1] - s[i + 1]
+    if magnitude(y) >= 1536 { return }
+    let dst = x * x + y * y
+    if dst >= 1536 * 1536 { return }
+    let d = root_int(dst)
+    if d == 0 { x = 1; d = 1 }
+    let nx = 256 * x / d
+    let ny = 256 * y / d
+    let delta = (1537 - d) / 2
+    let fx = nx * delta / 256
+    let fy = ny * delta / 256
+    s[i] -= fx
+    s[i + 1] -= fy
+    s[j] += fx
+    s[j + 1] += fy
+    let closing = ((s[i + 2] - s[j + 2]) * nx + (s[i + 3] - s[j + 3]) * ny) / 256
+    if closing > 0 {
+        let impulse = closing * 93 / 100
+        let ix = impulse * nx / 256
+        let iy = impulse * ny / 256
+        s[i + 2] -= ix
+        s[i + 3] -= iy
+        s[j + 2] += ix
+        s[j + 3] += iy
+        if closing > s[161] { s[161] = closing }
+    }
+}
+
+priv fn wall(mut s: [i32], i: u64, lower: i32, upper: i32) {
+    let pos = s[i]
+    if pos < lower || pos > upper {
+        s[i] = clip(pos, lower, upper)
+        let v = s[i + 2]
+        if (pos < lower && v < 0) || (pos > upper && v > 0) {
+            if magnitude(v) > s[161] { s[161] = magnitude(v) }
+            s[i + 2] = -v * 78 / 100
+        }
+    }
+}
+
+priv fn marbles(mut s: [i32], down: i32, hit: i32) {
+    if s[80] == 0 { scatter(mut s) }
+    s[161] = 0
+    let gx = s[10] / 6
+    let gy = s[11] / 6
+    if has(down, 4) { gx -= 22 }
+    if has(down, 8) { gx += 22 }
+    if has(down, 16) { gy -= 22 }
+    if has(down, 32) { gy += 22 }
+    if has(hit, 2) { s[162] = 12; s[5] = 180 }
+    if s[162] > 0 { s[162] -= 1 }
+    if s[163] > 0 { s[163] -= 1 }
+    for i in 0..20 {
+        let k = 80 + 4 * i
+        let dx = 67 * 64 - s[k]
+        let dy = 105 * 64 - s[k + 1]
+        let vx = s[k + 2] * 252 / 256 + gx
+        let vy = s[k + 3] * 252 / 256 + gy
+        if has(down, 1) {
+            vx += dx / 65 - dy / 125
+            vy += dy / 65 + dx / 125
+        }
+        if has(hit, 2) {
+            let d = root_int(dx * dx + dy * dy) + 1
+            vx = -dx * 460 / d
+            vy = -dy * 460 / d
+        }
+        s[k + 2] = clip(vx, -448, 448)
+        s[k + 3] = clip(vy, -448, 448)
+    }
+    for _step in 0..2 {
+        for i in 0..20 {
+            let k = 80 + 4 * i
+            s[k] += s[k + 2] / 2
+            s[k + 1] += s[k + 3] / 2
+        }
+        for i in 0..20 {
+            let k = 80 + 4 * i
+            for j in (i + 1)..20 { collide(mut s, k, 80 + 4 * j) }
+            wall(mut s, k, 17 * 64, 117 * 64)
+            wall(mut s, k + 1, 51 * 64, 159 * 64)
+        }
+    }
+    if s[161] > 175 && s[163] == 0 {
+        if s[5] == 0 { s[5] = 530 + s[161] / 2 }
+        s[163] = 4
+        s[164] = (s[164] + 1) % 10000
+    }
+}
+
+priv fn draw_marbles(mut p: [u8], s: [i32]) {
+    rect(mut p, 3, 37, 129, 137, 13)
+    rect(mut p, 4, 38, 127, 135, 0)
+    for i in 0..11 {
+        for j in 0..11 { dot(mut p, 7 + 12 * i.to_i32(), 45 + 12 * j.to_i32(), 11) }
+    }
+    if has(s[0], 1) || s[162] > 0 {
+        for i in 0..64 {
+            let a = i.to_i32() * 562 + 97 * s[6]
+            let radius = if s[162] > 0 { 60 - 5 * s[162] } else { 60 - (s[6] % 20) * 3 }
+            dot(mut p, 67 + radius * wave(a) / 1024, 105 + radius * wave(a + 9000) / 1024, 128)
+        }
+    }
+    for i in 0..20 {
+        let k = 80 + 4 * i
+        let x = (s[k] + 32) / 64
+        let y = (s[k + 1] + 32) / 64
+        let tint: i32 = if i % 4 == 0 { 160 } else { 64 }
+        disc(mut p, x, y + 1, 12, 0)
+        disc(mut p, x, y, 11, tint + 48)
+        disc(mut p, x, y - 1, 10, tint + 15)
+        disc(mut p, x, y - 3, 8, tint + 36)
+        disc(mut p, x - 2, y - 4, 6, tint + 60)
+        disc(mut p, x - 4, y - 6, 3, tint + 83)
+        disc(mut p, x - 4, y - 7, 1, 63)
+        line(mut p, x + 3, y + 8, x + 7, y + 5, tint + 69)
+        dot(mut p, x + 7, y - 3, 62)
+    }
+}

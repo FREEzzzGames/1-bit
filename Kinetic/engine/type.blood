@@ -1,0 +1,45 @@
+// Four by six cut for the Cardputer's small panel. Each hex digit is one row.
+namespace kinetic
+
+priv fn glyph(code: i32) -> i32 {
+    match code {
+        48 => 0x699996, 49 => 0x262227, 50 => 0xe1168f, 51 => 0xe1611e,
+        52 => 0x1359f1, 53 => 0xf8e11e, 54 => 0x68e996, 55 => 0xf11244,
+        56 => 0x696996, 57 => 0x699716, 65 => 0x699f99, 66 => 0xe9e99e,
+        67 => 0x788887, 68 => 0xe9999e, 69 => 0xf8e88f, 70 => 0xf8e888,
+        71 => 0x788b97, 72 => 0x99f999, 73 => 0x722227, 74 => 0x111196,
+        75 => 0x9aca99, 76 => 0x88888f, 77 => 0x9ff999, 78 => 0x9ddb99,
+        79 => 0x699996, 80 => 0xe99e88, 81 => 0x6999b7, 82 => 0xe99ea9,
+        83 => 0x78611e, 84 => 0xf22222, 85 => 0x999996, 86 => 0x999962,
+        87 => 0x999ff9, 88 => 0x996699, 89 => 0x996222, 90 => 0xf1248f,
+        43 => 0x022f20, 45 => 0x000f00, 46 => 0x000022, 47 => 0x112488,
+        58 => 0x020020, 60 => 0x124421, 62 => 0x842248, 63 => 0x691202,
+        _ => 0
+    }
+}
+
+priv fn letter(mut p: [u8], x: i32, y: i32, code: i32, size: i32, c: i32) {
+    let v = glyph(code)
+    let k: i32 = 23
+    while v != 0 {
+        if v % 2 == 1 {
+            rect(mut p, x + k % 4 * size, y + k / 4 * size, size, size, c)
+        }
+        v /= 2
+        k -= 1
+    }
+}
+priv fn label(mut p: [u8], x: i32, y: i32, text: str, size: i32, c: i32) {
+    for k in 0..text.len() {
+        letter(mut p, x + k.to_i32() * 5 * size, y, text.byte(k).to_i32(), size, c)
+    }
+}
+priv fn digits(mut p: [u8], x: i32, y: i32, value: i32, count: i32, size: i32, c: i32) {
+    let v = value
+    let i = count
+    while i > 0 {
+        i -= 1
+        letter(mut p, x + i * 5 * size, y, 48 + v % 10, size, c)
+        v /= 10
+    }
+}

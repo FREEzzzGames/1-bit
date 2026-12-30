@@ -1,0 +1,96 @@
+namespace kinetic
+
+// A spring return key. Count only the down edge, including a one-frame tap.
+priv fn clicker(mut s: [i32], down: i32, hit: i32) {
+    if has(hit, 2) {
+        s[170] = 0
+        s[173] = 0
+        s[174] = 0
+        s[5] = 196
+    }
+    if has(hit, 1) {
+        s[170] = (s[170] + 1) % 100000
+        s[171] = 165
+        s[173] = 6
+        s[174] = 4
+        s[5] = 255
+    }
+    if s[173] > 0 { s[173] -= 1 }
+    if s[174] > 0 { s[174] -= 1 }
+    let pressed = has(down, 1) || s[174] > 0
+    if !pressed && s[175] == 1 { s[5] = 635 }
+    s[175] = if pressed { 1 } else { 0 }
+    let target: i32 = if pressed { 320 } else { 0 }
+    let speed = s[172] + (target - s[171]) / 2
+    s[172] = speed * 7 / 12
+    s[171] = clip(s[171] + s[172], -32, 336)
+    if magnitude(s[171] - target) < 3 && magnitude(s[172]) < 3 {
+        s[171] = target
+        s[172] = 0
+    }
+}
+
+priv fn slab(mut p: [u8], x: i32, y: i32, w: i32, h: i32, c: i32) {
+    rect(mut p, x + 3, y, w - 6, h, c)
+    rect(mut p, x, y + 3, w, h - 6, c)
+    rect(mut p, x + 1, y + 1, w - 2, h - 2, c)
+}
+
+priv fn keycap(mut p: [u8], s: [i32]) {
+    slab(mut p, 5, 39, 125, 35, 18)
+    slab(mut p, 5, 38, 125, 35, 5)
+    let v = s[170]
+    let rotate = true
+    for i in 0..5 {
+        let x = 106 - 24 * i.to_i32()
+        let n = v % 10
+        let lift = if rotate { s[173] * 4 } else { 0 }
+        rect(mut p, x, 41, 20, 29, 0)
+        let col: i32 = if i == 0 { 128 } else { 59 }
+        letter(mut p, x + 4, 47 + lift, 48 + n, 3, col)
+        if lift > 0 { letter(mut p, x + 4, 23 + lift, 48 + (n + 9) % 10, 3, 29) }
+        rect(mut p, x, 41, 20, 2, 9)
+        rect(mut p, x, 55, 20, 1, 13)
+        rect(mut p, x, 68, 20, 2, 9)
+        if n != 0 { rotate = false }
+        v /= 10
+    }
+    rect(mut p, 6, 20, 123, 18, 2)
+    rect(mut p, 5, 73, 125, 16, 2)
+    let d = s[171] / 16
+    let top = 84 + d
+    slab(mut p, 14, 148, 107, 21, 14)
+    slab(mut p, 14, 145, 107, 18, 26)
+    rect(mut p, 18, 148, 99, 7, 5)
+    slab(mut p, 37, 143, 61, 13, 9)
+    rect(mut p, 56, top + 23, 23, 46 - d, 17)
+    rect(mut p, 60, top + 23, 4, 44 - d, 39)
+    rect(mut p, 72, top + 23, 4, 44 - d, 9)
+    for i in 0..5 {
+        let y = top + 29 + (36 - d) * i.to_i32() / 4
+        line(mut p, 47, y, 87, y + 3, 19)
+        line(mut p, 47, y + 1, 87, y + 4, 47)
+        line(mut p, 47, y + 2, 87, y + 5, 29)
+        line(mut p, 51, y + 2, 59, y + 2, 62)
+    }
+    slab(mut p, 22, top + 8, 91, 23, 76)
+    slab(mut p, 22, top + 6, 91, 20, 91)
+    slab(mut p, 22, top, 91, 20, 142)
+    slab(mut p, 23, top + 2, 89, 18, 124)
+    label(mut p, 43, top + 5, "PRESS", 2, 1)
+    if s[175] != 0 {
+        rect(mut p, 20, 164, 95, 2, 128)
+        for i in 0..3 {
+            let y = 110 + 11 * i.to_i32()
+            let dy = i.to_i32() * 5 - 5
+            line(mut p, 17, y, 9, y + dy, 145)
+            line(mut p, 117, y, 125, y + dy, 145)
+        }
+    }
+    for i in 0..2 {
+        let x = 23 + i.to_i32() * 88
+        disc(mut p, x, 153, 4, 12)
+        disc(mut p, x, 152, 3, 33)
+        line(mut p, x - 1, 153, x + 1, 151, 2)
+    }
+}

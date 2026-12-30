@@ -32,6 +32,7 @@ void wasm_rt_allocate_funcref_table(wasm_rt_funcref_table_t *t, uint32_t n, uint
 void wasm_rt_free_funcref_table(wasm_rt_funcref_table_t *t) { (void)t; }
 uint8_t *kinetic_begin(void) {
     wasm2c_flux_instantiate(&app);
+    w2c_flux_0x5F_wasm_call_ctors(&app);
     return arena+32768;
 }
 int32_t kinetic_frame(int32_t keys, int32_t x, int32_t y, int32_t twist) {
