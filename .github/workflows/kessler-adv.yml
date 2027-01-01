@@ -1,0 +1,64 @@
+name: KESSLER - Cardputer ADV
+on:
+  push:
+    branches: [build/kessler-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Simulate 250 campaign waves and 120 stress scenarios
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/Kessler tools/kessler/test.cpp -o /tmp/test
+          /tmp/test
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Cardputer board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Compile and validate M5Launcher application
+        run: |
+          set -euo pipefail
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/esp32 firmware/Kessler
+          cp build/esp32/Kessler.ino.bin FREEzzz-KESSLER-ADV.bin
+          python3 tools/kessler/verify.py FREEzzz-KESSLER-ADV.bin
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FREEzzz-KESSLER-ADV
+          path: FREEzzz-KESSLER-ADV.bin
+          retention-days: 60
+          if-no-files-found: error
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile the very same C++ core to WebAssembly
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          if ! command -v wasm-ld >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y lld
+          fi
+          clang++ -std=c++17 -O3 --target=wasm32 -nostdlib -ffreestanding -fno-exceptions -fno-rtti -fno-builtin \
+            -Ifirmware/Kessler -Wl,--no-entry,--export-memory,--export-all,--strip-all \
+            tools/kessler/web.cpp -o kessler.wasm
+          node -e "const g=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('kessler.wasm'))).exports;g.__wasm_call_ctors();g.start(42);g.key(10);g.key(10);for(let n=0;n<100;n++){g.tick();g.draw()} if(g.page()!=2)throw Error('preview')"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Kessler-WebEngine
+          path: kessler.wasm
+          retention-days: 30
+          if-no-files-found: error
