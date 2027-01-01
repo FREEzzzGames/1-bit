@@ -62,3 +62,19 @@ jobs:
           path: canopy.wasm
           retention-days: 30
           if-no-files-found: error
+      - name: Test standalone HTML in five phone and desktop sizes
+        run: |
+          set -euo pipefail
+          node tools/canopy/bundle.cjs canopy.wasm CANOPY-Play.html
+          npm install --prefix tools/canopy --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          mkdir snapshots
+          PREVIEW_DIR=snapshots node tools/canopy/browsertest.cjs CANOPY-Play.html
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Canopy-Review
+          path: |
+            CANOPY-Play.html
+            snapshots/*.png
+          retention-days: 7
+          if-no-files-found: warn

@@ -60,7 +60,7 @@ struct Data {
   return r;
  }
  int count()const{int m=0;for(int i=0;i<BADGES;i++)m+=(medals>>i)&1;return m;}
- int premium()const{return 15*level[LABEL]+2*count()+lesser(delivered,30u)+30*lesser(season,30u);}
+ int premium()const{return 15*level[LABEL]+2*count()+lesser<uint32_t>(delivered,30u)+30*lesser<uint32_t>(season,30u);}
  uint32_t base()const{return baseValue[zone()]*(100+premium())/100;}
  uint32_t price()const{return (base()*market+50)/100;}
  uint32_t reserved()const{return holdOrder?offers[holdOrder-1].units:0;}
@@ -102,7 +102,7 @@ struct Game {
   Deal &a=d.offers[i];
   constexpr uint32_t delay[]={55,90,120},share[]={20,42,72},bonus[]={125,149,176};
   uint32_t usage=share[i]+random(9);
-  a.units=larger(1u,d.cap()*usage/100);
+  a.units=larger<uint32_t>(1u,d.cap()*usage/100);
   a.seconds=delay[i]+random(15);
   a.who=(d.zone()+i+random(1+d.zone()))%6;
   a.cents=d.base()*(bonus[i]+random(15))/100;
@@ -115,7 +115,7 @@ struct Game {
  void nextSeason(){
   if(!d.cleared)return;
   Data n;n.seq=d.seq;n.rng=d.rng;n.sound=d.sound;n.light=d.light;n.wide=d.wide;
-  n.season=lesser(d.season+1,9999u);n.lifetime=d.lifetime;n.record=d.record;
+  n.season=lesser<uint32_t>(d.season+1,9999u);n.lifetime=d.lifetime;n.record=d.record;
   d=n;refresh();streak=grace=0;victory=expired=charged=moved=false;discovered=0;effect(UPLAND);
  }
  void check(){
@@ -157,7 +157,7 @@ struct Game {
   effect(PRESS);
   return gained;
  }
- void charge(int n){if(d.energy<1000){d.energy=lesser(1000u,d.energy+n);if(d.energy==1000){charged=true;effect(CHIME);}}}
+ void charge(int n){if(d.energy<1000){d.energy=lesser<uint32_t>(1000u,d.energy+n);if(d.energy==1000){charged=true;effect(CHIME);}}}
  bool fire(){
   if(d.energy<1000||d.boost)return false;
   d.energy=0;d.boost=HZ*12;d.boosts++;effect(POWER);return true;

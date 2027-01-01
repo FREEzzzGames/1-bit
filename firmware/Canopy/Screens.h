@@ -238,7 +238,7 @@
   }
   panel();
   if(stat==1){
-   rowPair(at(10,6),"ВРЕМЯ",Str().time(lesser(d.seconds,3599999u)));
+   rowPair(at(10,6),"ВРЕМЯ",Str().time(lesser<uint32_t>(d.seconds,3599999u)));
    rowPair(at(31,22),"СБОР",Str().small(d.crops),lime);
    rowPair(at(51,37),"СБЫТ",Str().small(d.shipped),gold);
    rowPair(at(71,52),"КЛИКИ",Str().small(d.taps),paper);
