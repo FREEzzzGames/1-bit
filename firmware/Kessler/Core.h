@@ -136,7 +136,13 @@ struct World:Progress{
  }
  void burst(float x,float y,int amount,int kind=52){
   addfx(kind,x,y,0,0,13);
-  for(int k=0;k<amount;k++)addfx(-1,x,y,(rnd(61)-30)*.074f,(rnd(61)-30)*.074f,6+rnd(11));
+  // Sequence random draws explicitly so Clang and GCC agree on every spark.
+  for(int k=0;k<amount;k++){
+   int ttl=6+rnd(11);
+   float vy=(rnd(61)-30)*.074f;
+   float vx=(rnd(61)-30)*.074f;
+   addfx(-1,x,y,vx,vy,ttl);
+  }
  }
  Body* spawn(int sprite,float x,float y,float vx,float vy,float strength=1.f){
   static const int base[]={9,13,21,14,54,49,22,30,18,14,47,63};
@@ -208,7 +214,11 @@ struct World:Progress{
   points+=pay*10+lo(12,streak)*5+(boss?1000:0);
   if(boss){
    flash=9;shake=10;
-   for(int i=0;i<5;i++)burst(x+rnd(41)-20,y+rnd(31)-15,6);
+   for(int i=0;i<5;i++){
+    int dy=rnd(31)-15;
+    int dx=rnd(41)-20;
+    burst(x+dx,y+dy,6);
+   }
    if(a==29)scatter(41,x,y,.3f);
    sound(BLAST);
   }else if(clean){addfx(50,x,y,0,0,8);sound(GET);}

@@ -22,9 +22,9 @@ const {pathToFileURL}=require('node:url');
   await press('A',0);await press('ENTER',1);await press('Q',1);
   await press('SPACE',3);await press('ENTER',1);await press('ENTER',2);
   await page.waitForTimeout(3400);await shot('boss');
-  const metrics=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('#extra').getBoundingClientRect().bottom,document.body.scrollHeight]);
+  const metrics=await page.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('#extra').getBoundingClientRect().bottom,document.body.scrollHeight, Array.from(document.querySelectorAll("button")).filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText)]);
   console.log({width,height,metrics,errors});
-  assert.equal(errors.length,0);assert(metrics[0]<=width);assert(metrics[1]<=height);
+  assert.equal(errors.length,0);assert(metrics[0]<=width);assert(metrics[1]<=height);assert.deepEqual(metrics[3],[]);
   assert.equal(await state(),2);await context.close();
  }
  }finally{await browser.close()}
