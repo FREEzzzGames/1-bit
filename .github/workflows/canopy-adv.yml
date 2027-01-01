@@ -1,0 +1,64 @@
+name: CANOPY - Cardputer ADV
+on:
+  push:
+    branches: [build/canopy-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Simulate the economy, dual saves, bad records and both layouts
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/Canopy tools/canopy/test.cpp -o /tmp/canopy
+          /tmp/canopy
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Cardputer board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Compile Cardputer ADV and validate the application image
+        run: |
+          set -euo pipefail
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/esp32 firmware/Canopy
+          cp build/esp32/Canopy.ino.bin FREEzzz-CANOPY-ADV.bin
+          python3 tools/canopy/verify.py FREEzzz-CANOPY-ADV.bin
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FREEzzz-CANOPY-ADV
+          path: FREEzzz-CANOPY-ADV.bin
+          retention-days: 60
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile the same simulation and screen renderer to WebAssembly
+        run: |
+          set -euo pipefail
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          if ! command -v wasm-ld >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y lld
+          fi
+          clang++ -std=c++17 -O3 --target=wasm32 -nostdlib -ffreestanding -fno-exceptions -fno-rtti -fno-builtin \
+            -Ifirmware/Canopy -Wl,--no-entry,--export-memory,--export-all,--strip-all \
+            tools/canopy/web.cpp -o canopy.wasm
+          node -e "const g=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('canopy.wasm'))).exports;g.__wasm_call_ctors();g.start(42);g.key(10);g.key(32);g.render();g.key(114);g.tick(0);g.render();if(g.screen()||g.stock()!=1||!g.wide())throw Error('preview')"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Canopy-WebEngine
+          path: canopy.wasm
+          retention-days: 30
+          if-no-files-found: error
