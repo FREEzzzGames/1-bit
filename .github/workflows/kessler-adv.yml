@@ -62,3 +62,19 @@ jobs:
           path: kessler.wasm
           retention-days: 30
           if-no-files-found: error
+      - name: Test offline bundle with touch controls, pause and saved state
+        run: |
+          set -euo pipefail
+          node tools/kessler/bundle.cjs kessler.wasm KESSLER-Play.html
+          npm install --prefix tools/kessler --no-save --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          mkdir snapshots
+          PREVIEW_DIR=snapshots node tools/kessler/browsertest.cjs KESSLER-Play.html
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Kessler-Review
+          path: |
+            KESSLER-Play.html
+            snapshots/*.png
+          retention-days: 7
+          if-no-files-found: warn

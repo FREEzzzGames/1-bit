@@ -8,7 +8,7 @@ template<class T> inline T lo(T a,T b){return a<b?a:b;}
 template<class T> inline T hi(T a,T b){return a>b?a:b;}
 template<class T> inline T lim(T a,T b,T c){return hi(b,lo(a,c));}
 inline float mag(float x,float y){return __builtin_sqrtf(x*x+y*y);}
-inline float sq(float a){return a*a;}
+inline float sqDistance(float a){return a*a;}
 inline float ab(float a){return a<0?-a:a;}
 inline int sy(int j){return j==0||j==4?125:123;}
 inline int sx(int j){return 26+47*j;}
@@ -73,7 +73,7 @@ struct World:Progress{
  Body e[EN]={};Bullet shots[SH]={};Fx fx[FX]={};
  int serial=0,frame=0,cursor=0,heat=0,hot=0,power=0,grid=0,focus=0,pulse=0,ring=0,lock=0;
  int waveKills=0,startHp=0,spawns=0,delay=0,alarm=0,shake=0,flash=0,combo=0,streak=0;
- int payout=0,event=0,timer=0,modeBuff=0,snd=0,chainBest=0;
+ int payout=0,lance=0,timer=0,snd=0,chainBest=0;
  uint32_t dice=0,visual=555;
  float buff=1;
  static uint32_t next(uint32_t &v){v^=v<<13;v^=v>>17;v^=v<<5;return v;}
@@ -115,7 +115,7 @@ struct World:Progress{
   for(auto &z:e)z.id=0;
   for(auto &s:shots)s.ttl=0;
   for(auto &v:fx)v.life=0;
-  heat=hot=pulse=ring=alarm=shake=flash=timer=lock=frame=serial=0;
+  heat=hot=pulse=lance=ring=alarm=shake=flash=timer=lock=frame=serial=0;
   streak=combo=waveKills=chainBest=0;economy();
  }
  void launch(){
@@ -219,10 +219,10 @@ struct World:Progress{
     scatter(a==16?13:a==17?14:12,x,y,-.62f);
     scatter(a==16?15:12,x,y,.62f);
    }
-   if(a==19)heat=lo(10000,heat+950);
+   if(a==19){heat=lo(10000,heat+950);if(heat==10000)hot=40;}
    if(a==18){
     shake=4;int end=serial;
-    for(auto &b:e)if(b.live()&&b.id<=end&&sq(b.x-x)+sq(b.y-y)<1000){
+    for(auto &b:e)if(b.live()&&b.id<=end&&sqDistance(b.x-x)+sqDistance(b.y-y)<1000){
      b.vx+=b.x<x?-.48f:.48f;
      if(b.art!=18)strike(b,35+wave,PLASMA);
      else b.hp=hi(1.f,b.hp-25);
@@ -255,7 +255,7 @@ struct World:Progress{
   if(z.age%period==0){
    if(n==0||n==2||n==4){
     z.markX=sx(rng(5));z.wind=44;
-    if(n==2)heat=lo(10000,heat+700);
+    if(n==2){heat=lo(10000,heat+700);if(heat==10000)hot=40;}
    }
    if(n==0)scatter(31,z.x,z.y,.35f);
    if(n==1||n==4){scatter(32,z.x-12,z.y,-.68f);scatter(32,z.x+12,z.y,.68f);}
@@ -349,6 +349,16 @@ struct World:Progress{
    strike(z,damage,kind);
   }
  }
+ int orbitalStrike(){
+  if(lance)return 1;
+  Body *z=find(lock);if(!z)z=target(120,122,250,RAIL);
+  if(!z||z->y<7)return 2;
+  if(!funds(65))return 3;
+  float x=z->x,y=z->y;
+  lance=365;shake=7;flash=5;int id=z->id;
+  addfx(-8,x,y,0,0,13);burst(x,y,16);sound(BLAST);
+  blast(x,y,33,160+10*difficulty(),PLASMA,id);return 0;
+ }
  void bullets(){
   for(auto &s:shots)if(s.ttl){
    Body *b=find(s.lock);
@@ -362,7 +372,7 @@ struct World:Progress{
    s.x+=s.vx;s.y+=s.vy;--s.ttl;
    if(s.type==MISSILE&&frame%2==0)addfx(-7,s.x,s.y,-s.vx*.12f,-s.vy*.12f,12);
    if(s.x<-5||s.x>245||s.y<-10||s.y>135){s.ttl=0;continue;}
-   for(auto &v:e)if(v.live()&&sq(s.x-v.x)+sq(s.y-v.y)<=sq(v.r+2)){
+   for(auto &v:e)if(v.live()&&sqDistance(s.x-v.x)+sqDistance(s.y-v.y)<=sqDistance(v.r+2)){
     s.ttl=0;
     if(s.type==GATLING)strike(v,s.damage,s.type);
     else{
@@ -403,7 +413,7 @@ struct World:Progress{
   }
  }
  int step(){
-  ++frame;if(pulse)--pulse;if(ring)--ring;if(flash)--flash;if(alarm)--alarm;if(shake)--shake;
+  ++frame;if(lance)--lance;if(pulse)--pulse;if(ring)--ring;if(flash)--flash;if(alarm)--alarm;if(shake)--shake;
   if(combo&&!--combo)streak=0;
   for(auto &v:fx)if(v.life){
    if(v.kind==-1||v.kind==-7){v.x+=v.vx;v.y+=v.vy;v.vx*=.93f;v.vy*=.93f;}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a0f"><title>FREEzzz • KESSLER</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--cyan:#54e9ff;--amber:#ffc145;--soft:#93a9bf;--edge:#283446}
+body{background:#070a0f;color:#f5f8fc;font:15px system-ui,sans-serif;margin:0;padding:max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));min-height:100svh}
+main{width:min(100%,948px);margin:auto}header,footer,.status{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{margin-bottom:14px}h1{font:900 clamp(20px,4vw,27px) ui-monospace,monospace;letter-spacing:1px;margin:0}
+header em{color:var(--cyan);font-size:13px;font-weight:600;letter-spacing:0;font-style:normal}small,.status,footer{font:12px ui-monospace,monospace;color:var(--soft)}
+canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated;background:black;outline:1px solid #263852}
+.status{padding:10px 0 12px}.status strong{color:var(--cyan);font-weight:500;letter-spacing:.7px}
+button{color:#ebf3ff;background:#121b28;border:1px solid var(--edge);min-height:51px;border-radius:7px;cursor:pointer;font:600 14px system-ui;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:flex;flex-flow:column;justify-content:center;align-items:center;gap:3px;padding:4px 2px}
+button:active,button.active{background:#334e68;transform:translateY(1px)}button:focus-visible{outline:2px solid var(--amber)}
+button.main{color:#031117;background:var(--cyan);border-color:#84fbff}button.alt{color:#ffc557;border-color:#785629;background:#271c0c}
+button b{font:11px ui-monospace,monospace;opacity:.72}#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#pad .two{grid-column:span 2}#extra{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#extra button{flex:1;min-width:50px;min-height:40px;font-size:12px;flex-direction:row;gap:5px}
+#extra button b{font-size:10px}#tip{font-size:14px;line-height:1.55;color:#b1c5db;margin:15px 0 18px;min-height:2em}
+footer{padding-top:12px;border-top:1px solid #263340;line-height:1.6;font-size:11px}
+@media(min-width:740px) and (min-height:530px){main{width:min(100%,900px,calc((100svh - 334px)*1.78 + 104px))}#pad{grid-template-columns:repeat(8,1fr)}#pad .two{grid-column:span 2}#tip{font-size:14px;margin:9px 0}#extra button{min-height:34px}}
+@media(max-height:529px) and (orientation:landscape){body{padding:8px}header,footer,#tip{display:none}main{display:grid;grid-template-columns:min(calc(100vw - 290px),calc((100svh - 29px)*1.777)) 1fr;gap:10px;align-items:center;width:100%;max-width:1180px;min-height:94svh}#pad{gap:4px}button{font-size:11px;min-height:43px}#extra{gap:4px}#extra button{min-height:30px;font-size:11px}button b{font-size:10px}.status{font-size:10px;padding-top:0}}
+@media(max-width:370px){button{font-size:12px}small{font-size:10px}}
+</style></head>
+<body><main>
+<header><h1><em>FREEzzz</em> KESSLER</h1><small>ADV / 240 × 135</small></header>
+<canvas id="screen" width="240" height="135" aria-label="Игра KESSLER"></canvas>
+<section><div class="status"><strong id="stage">ЗАГРУЗКА</strong><span id="state">ОФЛАЙН</span></div>
+<div id="pad"></div><div id="extra"></div><p id="tip"></p></section>
+<footer><span>ORBITAL DEFENSE</span><span>Пять позиций · 12 модулей</span></footer>
+</main>
+<script>
+'use strict';
+const core=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('@@ENGINE@@'),x=>x.charCodeAt(0)))).exports;
+core.__wasm_call_ctors(); core.start((Date.now()>>>0)|1);
+const mem=core.memory,slot='freeze.kessler.adv.1', $=id=>document.getElementById(id);
+let stored='ОФЛАЙН',last=-1,ctx=$('screen').getContext('2d',{alpha:false}),img=ctx.createImageData(240,135);
+try{const d=localStorage.getItem(slot);if(d&&atob(d).length===core.size()){
+new Uint8Array(mem.buffer,core.address(),core.size()).set(Uint8Array.from(atob(d),x=>x.charCodeAt(0)));if(core.load())stored='ЗАБЕГ ЗАГРУЖЕН'}}catch{stored='БЕЗ СОХРАНЕНИЯ'}
+const titles=['АНГАР','ПОДГОТОВКА','ПЕРЕХВАТ','МОНТАЖ','МОДУЛЬ','ПАУЗА','СПРАВКА','ИТОГ ВОЛНЫ','ПРОБОЙ','ПОБЕДА','НОВАЯ ИГРА','ВЫХОД'];
+const tips=[
+'Выбери режим стрелками влево и вправо. Для продолжения сохранённого забега выбери верхнюю строку.',
+'Лазер уже установлен в центре. Выбери свободный слот и открой монтаж. В песочнице Q и R меняют волну, J выбирает следующего босса.',
+'Огонь автоматический. Q и R отмечают общую цель. Импульс F отталкивает обломки и сбивает луч босса. Удар V тратит 65 металла.',
+'Выбери установку. Жёлтым показана цена в металле, голубым расход энергии. Реактор добавляет мощность.',
+'На третьем уровне выбери ветку. Для продажи нажми X дважды. Во время монтажа бой остановлен.',
+'Пауза останавливает всю симуляцию. Выход из боя оставляет сохранение начала волны.',
+'Перелистывай инструкции кнопками A и D. Вернись к игре кнопкой H.',
+'Бонус уже начислен. За волну без урона даётся больше металла.',
+'Обычную волну можно переиграть с тем же оснащением. В хардкоре поражение завершает забег.',
+'Станция пережила все 50 волн. Рекорд доступен в главном меню.',
+'Начало нового забега заменит сохранение. Рекорды сохраняются.',
+'Продолжение откроет начало волны. Песочница не перезаписывает кампанию.'];
+const pad=$('pad'),extra=$('extra');
+const keyNames={ENTER:10,DEL:8,SPACE:32,TAB:9};
+let audio=null,nextSound=0;
+function sfx(s){
+ if(!audio||!s||!core.volume()||audio.state!=='running')return;
+ const t=audio.currentTime;if(t<nextSound&&s<8)return;
+ const hz=[0,980,1640,330,750,450,103,1270,810,89,174,550,140][s],dt=s>7?.145:s>4?.08:.032;
+ const amp=audio.createGain(),o=audio.createOscillator();o.type=s===6||s===9?'sawtooth':'triangle';
+ amp.gain.setValueAtTime(.017*core.volume(),t);amp.gain.exponentialRampToValueAtTime(.0001,t+dt);
+ o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(hz*(s===7||s===11?1.8:.35),t+dt);
+ o.connect(amp);amp.connect(audio.destination);o.start(t);o.stop(t+dt);nextSound=t+dt*.75;
+}
+function press(k){
+ try{if(!audio)audio=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}
+ core.key(keyNames[k]||k.toLowerCase().charCodeAt(0));paint();
+}
+function button(root,k,label,css=''){
+ const e=document.createElement('button');e.className=css;e.dataset.k=k;e.innerHTML='<b>'+k+'</b>'+label;
+ e.onclick=()=>press(k);root.append(e);
+}
+function ui(p){
+ last=p;pad.replaceChildren();extra.replaceChildren();$('stage').textContent=titles[p];$('tip').textContent=tips[p];
+ let b=(k,t,style)=>button(pad,k,t,style),e=(k,t)=>button(extra,k,t);
+ if([0,1,2,3,4,6].includes(p)){
+  b('A','◀');b('D','▶');b('E',p===2||p===1?'Энергия +':'▲');b('Z',p===2||p===1?'Энергия −':'▼');
+ }
+ if(p===0){b('H','Помощь','two');b('ENTER','Выбрать','two main')}
+ else if(p===1){b('SPACE','Модули','two alt');b('ENTER','В бой','two main');e('C','Ремонт');e('TAB','Меню');e('Q','−');e('R','+');e('J','Босс')}
+ else if(p===2){b('Q','Цель −');b('R','Цель +');b('F','Импульс','two main');e('TAB','Пауза');e('SPACE','Модули');e('ENTER','Авто');e('V','Удар');e('1','×1');e('2','×2');e('3','×3')}
+ else if(p===3||p===4){b('DEL','Назад');if(p===4)b('X','Продать','alt');else b('H','Помощь');b('ENTER',p===3?'Установить':'Улучшить','two main')}
+ else if(p===5){b('X','В меню','two');b('TAB','Продолжить','two main')}
+ else if(p===6){b('H','Закрыть','two');b('ENTER','Далее','two main')}
+ else if(p===9){b('ENTER','В меню','two main')}else{b('DEL',p>=10?'Отмена':'В меню','two');b('ENTER',p===8?'Далее':p>=10?'Подтвердить':'Продолжить','two main')}
+ if(![0,3,6].includes(p))e('H','Справка');e('M','Звук');e('B','Свет');
+}
+function paint(){
+ const px=new Uint16Array(mem.buffer,core.draw(),32400),u=img.data;
+ for(let i=0,j=0;i<px.length;i++){
+  const q=px[i];u[j++]=(q>>11)*255/31;u[j++]=((q>>5)&63)*255/63;u[j++]=(q&31)*255/31;u[j++]=255;
+ }
+ ctx.putImageData(img,0,0);
+ if(last!==core.page())ui(core.page());
+ $('screen').style.filter='brightness('+(0.64+core.brightness()*.12)+')';
+ $('state').textContent=stored+'  /  ЗВУК '+core.volume();
+}
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const k=({ArrowLeft:'A',ArrowRight:'D',ArrowUp:'E',ArrowDown:'Z',Space:'SPACE',Enter:'ENTER',NumpadEnter:'ENTER',Escape:'DEL',Backspace:'DEL',Tab:'TAB',Delete:'DEL'})[e.code]||(/^(Key[A-Z]|Digit[1-3])$/.test(e.code)?e.code.slice(-1):'');
+ if(!k)return;e.preventDefault();if(!e.repeat)press(k);
+});
+function persist(){
+ const p=core.save();if(!p)return;
+ try{localStorage.setItem(slot,btoa(String.fromCharCode(...new Uint8Array(mem.buffer,p,core.size()))));stored='СОХРАНЕНО'}catch{stored='БЕЗ СОХРАНЕНИЯ'}
+}
+let t=performance.now();
+function frame(now){
+ if(document.hidden)t=now;
+ if(now-t>=33){t=Math.max(t,now-132);while(now-t>=33){sfx(core.tick());t+=33}persist();paint()}
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&core.page()===2){core.key(9);paint()}t=performance.now()});
+paint();requestAnimationFrame(frame);
+</script></body></html>

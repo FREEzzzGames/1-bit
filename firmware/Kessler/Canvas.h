@@ -138,6 +138,11 @@ struct Canvas {
     sprite(k,x,y,false,tint);
     if((b.age&31)<6)starburst(x,y,5,k>=28?violet:gold);
    }else{
+    if((k==12||k==13||k==22||k==14)&&b.y>6){
+     int ex=x-int(b.vx*12),ey=y-int(b.r)-10;
+     stroke(x,y,ex,ey,lineBlue);stroke(x,y,int(x-b.vx*6),y-int(b.r)-5,gold);
+     for(int q=0;q<4;q++){int u=(g.frame+q*7+b.id)%21;dot(x-int(b.vx*u)+q-2,y-u,q<2?red:gold);}
+    }
     if(k==21||k==17||k==20||k==32||k==36){
      int ex=x+int(b.r*.62f),ey=y-int(b.r*.63f);
      for(int q=0;q<15;q++){
@@ -161,7 +166,11 @@ struct Canvas {
    int x=int(f.x),y=int(f.y),a=int(f.vx),b=int(f.vy);
    if(f.kind==-1){dot(x,y,f.life>7?gold:red);if(f.life>10)dot(x+1,y,white);}
    else if(f.kind==-7)box(x,y,2,2,f.life>6?blue:lineBlue);
-   else if(f.kind==-5){
+   else if(f.kind==-8){
+    int w=1+f.life/3;
+    box(x-w,0,2*w+1,y,gold);box(x-w/2,0,w,y,white);
+    circle(x,y,(14-f.life)*3,gold);starburst(x,y,13,white);
+   }else if(f.kind==-5){
     int u=x,v=y;
     for(int i=1;i<=5;i++){int X=x+(a-x)*i/5+(i<5?(i%2?4:-4):0),Y=y+(b-y)*i/5;stroke(u+1,v,X+1,Y,cyan);stroke(u,v,X,Y,white);u=X;v=Y;}
    }else if(f.kind<0){
@@ -190,7 +199,9 @@ struct Canvas {
   else if(g.frame<34&&!big)mid(120,row,g.label(),gold);
   box(3,126,14,9,ink);txt(3,126,"F",g.pulse?blue:cyan);
   if(g.pulse)num(16,126,(g.pulse+29)/30,blue,1,true);else txt(10,126,"+",cyan);
-  if(g.focus)sprite(g.focus==1?58:68,233,128);
+  if(g.focus)sprite(g.focus==1?58:68,201,128);
+  box(222,126,18,9,ink);txt(222,126,"V",g.lance||g.cash<65?blue:gold);
+  if(g.lance)num(239,126,(g.lance+29)/30,blue,1,true);else txt(230,126,g.cash>=65?"+":"-",gold);
  }
 };
 }

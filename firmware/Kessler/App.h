@@ -2,11 +2,11 @@
 #include "Canvas.h"
 namespace ks {
 enum Page{HOME,PLAN,BATTLE,SHOP,SERVICE,PAUSE,MANUAL,RESULT,LOSS,VICTORY,ASK,EXITRUN};
-enum Note{EMPTY,MONEY,FULL,NOSELL,NOARM,LOCKED,FIXED,SOLD,BOUGHT,POWERUP,READY,COOLDOWN,NOREPAIR,CHOOSE,NOAUTO};
-constexpr const char* messages[]={"","НЕ ХВАТАЕТ МЕТАЛЛА","МАКСИМУМ","ЕЩЁ РАЗ X ДЛЯ ПРОДАЖИ","НУЖНО ХОТЯ БЫ ОДНО ОРУДИЕ","СНАЧАЛА ЗАВЕРШИ ВОЛНУ","КОРПУС ВОССТАНОВЛЕН","МОДУЛЬ ПРОДАН","МОДУЛЬ УСТАНОВЛЕН","УРОВЕНЬ ПОВЫШЕН","ИМПУЛЬС ГОТОВ","ИМПУЛЬС ЗАРЯЖАЕТСЯ","В ХАРДКОРЕ РЕМОНТА НЕТ","ВЫБЕРИ МОДУЛЬ","ОШИБКА СОХРАНЕНИЯ"};
+enum Note{EMPTY,MONEY,FULL,NOSELL,NOARM,NOTARGET,FIXED,SOLD,BOUGHT,POWERUP,READY,COOLDOWN,NOREPAIR,CHARGE,NOAUTO};
+constexpr const char* messages[]={"","НЕ ХВАТАЕТ МЕТАЛЛА","МАКСИМУМ","ЕЩЁ РАЗ X ДЛЯ ПРОДАЖИ","НУЖНО ХОТЯ БЫ ОДНО ОРУДИЕ","НЕТ ЦЕЛИ ДЛЯ УДАРА","КОРПУС ВОССТАНОВЛЕН","МОДУЛЬ ПРОДАН","МОДУЛЬ УСТАНОВЛЕН","УРОВЕНЬ ПОВЫШЕН","ИМПУЛЬС ГОТОВ","ИМПУЛЬС ЗАРЯЖАЕТСЯ","В ХАРДКОРЕ РЕМОНТА НЕТ","ОРБИТАЛЬНАЯ ПУШКА ЗАРЯЖАЕТСЯ","ОШИБКА СОХРАНЕНИЯ"};
 constexpr const char* help[][8]={
  {"СТАРТ","ПЯТЬ ГНЁЗД. ЛАЗЕР УЖЕ УСТАНОВЛЕН.","A D   ПЕРЕЙТИ К ГНЕЗДУ","SPACE ВЫБРАТЬ ИЛИ УЛУЧШИТЬ МОДУЛЬ","A D   ЛИСТАТЬ    E Z   РЯД","ENTER КУПИТЬ ИЛИ ЗАПУСТИТЬ ВОЛНУ","C     РЕМОНТ 20 HP ЗА 45 МЕТАЛЛА","X X   ПРОДАТЬ ЗА 75% ЦЕНЫ"},
- {"БОЙ","БАШНИ СТРЕЛЯЮТ САМИ.","Q R   ВЫБОР ОБЩЕЙ ЦЕЛИ","ENTER СБРОС ОБЩЕЙ ЦЕЛИ","F     ОТБРОСИТЬ МУСОР И СБИТЬ ЛУЧ","E Z   ФОРСАЖ / БАЛАНС / ХОЛОД","1 2 3 СКОРОСТЬ    TAB ПАУЗА","SPACE МОНТАЖ С ПАУЗОЙ В БОЮ"},
+ {"БОЙ","БАШНИ СТРЕЛЯЮТ САМИ.","Q R   ВЫБОР ОБЩЕЙ ЦЕЛИ","ENTER СБРОС ОБЩЕЙ ЦЕЛИ","F     ОТБРОСИТЬ МУСОР И СБИТЬ ЛУЧ","E Z   ФОРСАЖ / БАЛАНС / ХОЛОД","V     ОРБИТАЛЬНЫЙ УДАР ЗА 65","1 2 3 СКОРОСТЬ    TAB ПАУЗА"},
  {"ТАКТИКА","ЖЁЛТАЯ ШКАЛА ПОКАЗЫВАЕТ НАГРЕВ.","ПЕРЕГРЕВ ОСТАНОВИТ СТРЕЛЬБУ.","КРАСНАЯ СЕТЬ ЗАМЕДЛЯЕТ ПЕРЕЗАРЯДКУ.","ЛОВУШКА СОБИРАЕТ ЦЕЛИ ДЛЯ ПЛАЗМЫ.","КРИО ОСЛАБЛЯЕТ БРОНЮ ДЛЯ ПУЛЕМЁТА.","УРОВЕНЬ 3 ОТКРЫВАЕТ ДВЕ ВЕТКИ.","НАВЕДИ Q R НА БОССА ДЛЯ ФОКУСА."},
  {"СИСТЕМА","M     ЗВУК     B     ЯРКОСТЬ","H     СПРАВКА  DEL   НАЗАД","ВЫХОД В МЕНЮ ИЗ ПАУЗЫ ЧЕРЕЗ X.","ВОЗВРАТ К НАЧАЛУ ТЕКУЩЕЙ ВОЛНЫ.","ХАРДКОР БЕЗ ПОВТОРОВ И РЕМОНТА.","ПЕСОЧНИЦА   Q R ВОЛНА    J БОСС","В ПЕСОЧНИЦЕ ПРОГРЕСС НЕ ПИШЕТСЯ."}
 };
@@ -73,7 +73,7 @@ struct App:Canvas{
   }
   switch(page){
    case HOME:
-    if(dy){nav+=dy;if(nav>(int)2)nav=data.validRun?0:1;if(nav<(data.validRun?0:1))nav=2;}
+    if(dy){nav+=dy;if(nav>2)nav=data.validRun?0:1;if(nav<(data.validRun?0:1))nav=2;}
     if(dx){nav=1;modePick=(modePick+dx+4)%4;}
     if(ok||go)chooseHome();
     break;
@@ -109,7 +109,7 @@ struct App:Canvas{
     if(esc||tab){gotoPage(prev);break;}
     if(dx||dy){path=3-path;notice=0;}
     if(c=='x'){
-     if(note==NOSELL&&notice){int n=0;for(int u=0;u<5;u++)if(u!=sel&&g.t[u].type>=0&&g.t[u].type<TRACTOR)++n; if(prev==BATTLE&&!n){hint(NOARM);break;}g.sell(sel);gotoPage(prev);hint(SOLD);}
+     if(note==NOSELL&&notice){int n=0;for(int u=0;u<5;u++)if(u!=sel&&g.t[u].type>=0&&g.t[u].type<TRACTOR)++n; if(prev==BATTLE&&!n){hint(NOARM);break;}g.sell(sel);bool empty=true;for(auto &u:g.t)if(u.type>=0)empty=false;if(empty&&g.cash<65)g.cash=65;gotoPage(prev);hint(SOLD);}
      else hint(NOSELL,60);
     }else if(ok||go){
      if(g.t[sel].level>=5)hint(FULL);
@@ -136,13 +136,17 @@ struct App:Canvas{
      }
      if(ok){
       bool has=false;for(auto&a:g.t)has|=(a.type>=0&&a.type<TRACTOR);
-      if(!has){bool empty=true;for(auto&a:g.t)if(a.type>=0)empty=false; if(empty&&g.cash<65)g.cash=65;hint(NOARM);break;}
+      if(!has){hint(NOARM);break;}
       checkpoint(false);g.launch();gotoPage(BATTLE);route=0;
      }
     }else{
      if(tab||esc){gotoPage(PAUSE);break;}
      if(c=='q'||c=='r')g.mark(c=='q'?-1:1);
      if(ok)g.lock=0;
+     if(c=='v'){
+      int code=g.orbitalStrike();
+      if(code)hint(code==1?CHARGE:code==2?NOTARGET:MONEY,26);
+     }
      if(c=='f'){if(g.pulse)hint(COOLDOWN,17);else g.shock();}
     }break;
   }

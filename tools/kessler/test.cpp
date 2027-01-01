@@ -36,7 +36,7 @@ void mechanics(){
  World a;a.fresh(SANDBOX,5);a.launch();auto p=a.spawn(16,60,55,0,1);
  a.strike(*p,400,LASER);assert(a.live()==2);
  a.build(1,SHIELD);a.hurt(sx(1),15);assert(a.hp==100&&a.t[1].shield==1);
- a.heat=9500;a.hot=12;a.shock();assert(!a.hot&&a.heat<8000);
+ assert(a.orbitalStrike()==0&&a.lance>0&&a.orbitalStrike()==1);a.heat=9500;a.hot=12;a.shock();assert(!a.hot&&a.heat<8000);
  a.build(0,REACTOR);assert(a.grid>200);a.build(3,COOLER);a.build(4,TRACTOR);
  for(int n=0;n<200;n++)a.step();
  a.fresh(0,7);a.wave=50;a.launch();p=a.spawn(28,100,60,.2f,.3f);
