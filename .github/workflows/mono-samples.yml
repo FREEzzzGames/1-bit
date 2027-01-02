@@ -1,0 +1,33 @@
+name: MONO - CC0 sample library
+on:
+  push:
+    branches: [build/mono-samples-v1]
+    paths: ['tools/mono_samples/**', '.github/workflows/mono-samples.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sample-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install audio conversion tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg libarchive13t64 || sudo apt-get install -y ffmpeg libarchive13
+          python3 -m pip install numpy py7zr==1.1.5
+      - name: Build and verify 41 public-domain source packs
+        working-directory: tools/mono_samples
+        run: |
+          set -euo pipefail
+          python3 prepare.py
+          sha256sum MONO-Sample-Library-SD.zip > MONO-Sample-Library-SD.zip.sha256
+          cat converted.json
+          cat MONO-Sample-Library-SD.zip.sha256
+      - name: Publish direct public CC0 download
+        working-directory: tools/mono_samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create mono-cc0-samples-v1-20270102 MONO-Sample-Library-SD.zip MONO-Sample-Library-SD.zip.sha256 MONO-Starter-808-SD.zip --target "$GITHUB_SHA" --title "FREEzzz MONO CC0 Samples V1" --notes "1438 verified public-domain WAV sounds, mono 44100 Hz 16 bit, 41 source packs, eight ready pad banks, SD library index and waveform previews. Extract FREEzzzSampler to the root of microSD. Original sources and attribution included. No firmware in this release."
