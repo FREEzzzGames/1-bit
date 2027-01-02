@@ -1,0 +1,39 @@
+name: COUNTER - Cardputer ADV
+on:
+  push:
+    branches: [build/counter-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boxing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Simulate matches and test combat, saves and replay
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/Counter tools/counter/test.cpp -o /tmp/counter-test
+          /tmp/counter-test
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Cardputer board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Build ESP32-S3 app and verify image
+        run: |
+          set -euo pipefail
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/esp32 firmware/Counter
+          cp build/esp32/Counter.ino.bin FREEzzz-COUNTER-ADV.bin
+          python3 tools/counter/verify.py FREEzzz-COUNTER-ADV.bin
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FREEzzz-COUNTER-ADV
+          path: FREEzzz-COUNTER-ADV.bin
+          retention-days: 60
+          if-no-files-found: error
