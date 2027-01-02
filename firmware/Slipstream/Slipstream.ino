@@ -25,14 +25,14 @@ static void restoreGame(){
   }
  }
  game->saveError=!storageOK;
- 
+
 }
 static void saveGame(){
  air::Log rec=game->log,test;
- rec.seq++;rec.hash=rec.sum();
+ rec.seq++;rec.checksum=rec.sum();
  const char *key=bank(rec.seq);
  if(storageOK&&nv.putBytes(key,&rec,sizeof rec)==sizeof rec&&nv.getBytes(key,&test,sizeof test)==sizeof test&&
-    test.good()&&test.seq==rec.seq&&test.hash==rec.hash){
+    test.good()&&test.seq==rec.seq&&test.checksum==rec.checksum){
   game->log=rec;game->dirty=game->saveError=false;
  }else{game->saveError=true;game->saveIn=480;}
 }

@@ -63,7 +63,7 @@ struct Paint{
   const char*s=buf+j+1;
   text(x-(align==1?width(s,k)/2:align==2?width(s,k):0),y,s,c,k);
  }
- int twice=0;
+
  void frame(int x,int y,int w,int h,C c){
   bar(x,y,w,1,c);bar(x,y+h-1,w,1,c);bar(x,y,1,h,c);bar(x+w-1,y,1,h,c);
  }

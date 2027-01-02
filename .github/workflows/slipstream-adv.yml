@@ -64,3 +64,11 @@ jobs:
           path: slipstream.wasm
           retention-days: 30
           if-no-files-found: error
+      - name: Bundle the offline touch preview
+        run: node tools/slipstream/bundle.cjs slipstream.wasm SLIPSTREAM-Play.html
+      - uses: actions/upload-artifact@v6
+        with:
+          name: SLIPSTREAM-Preview
+          path: SLIPSTREAM-Play.html
+          retention-days: 30
+          if-no-files-found: error

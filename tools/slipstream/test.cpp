@@ -35,9 +35,9 @@ int main(){
    }
    assert(s.f.win);
   }
-  Sim s;s.log.plane=i;s.start();
+  Sim s;s.log.plane=i;s.start();s.f.p.z=2000;
   for(int j=0;j<4000;j++)s.tick({Input::mask('i'),0});
-  assert(ab(s.f.speed-s.plane().vmax())<.05f);
+  assert(s.page==AIR&&ab(s.f.speed-s.plane().vmax())<.05f);
  }
  puts("Six takeoff rolls, six approaches and six level speed checks OK");
  Sim t;t.start();t.f.p={.01f,12,.1f};t.f.p.z=2000;t.f.yaw=-PI_*.5f;t.tick({});
@@ -60,7 +60,7 @@ int main(){
  for(size_t i=0;i<sizeof l;i++){Log bad=l;reinterpret_cast<B*>(&bad)[i]^=32;assert(!bad.good());}
  l.mission=tasks;l.checksum=l.sum();assert(!l.good());
  g.log.mission=0;
- for(unsigned i=0;i<4;i++){g.book=i;g.page=BOOK;g.draw();}
+ for(unsigned i=0;i<5;i++){g.book=i;g.page=BOOK;g.draw();}
  U seed=2713,coverage=0;Audio audio;int16_t samples[800];
  for(int i=0;i<760;i++){
   U r=roll(seed);g.log.light=i%3;g.log.plane=i%6;g.log.cam=(i/6)%2;

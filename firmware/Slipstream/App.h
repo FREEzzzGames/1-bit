@@ -31,7 +31,11 @@ struct Game : Sim, Model {
   text(7,33,a.name,snow);
   num(7,46,a.cruise,gold,2);text(47,45,"КМ/Ч",snow);
   text(47,54,log.plane==5?"МАКС":"КРЕЙС",grey);
-  text(7,66,"РАЗБЕГ",grey);num(79,66,a.run,snow,1,2);text(85,66,"М",grey);
+  if(log.plane==4){
+   text(7,66,"ПРЕДЕЛ",grey);text(53,66,"+/-10G",snow);
+  }else{
+   text(7,66,"РАЗБЕГ",grey);num(79,66,a.run,snow,1,2);text(85,66,"М",grey);
+  }
   text(7,77,log.plane==5?"ПОСАДКА":"СРЫВ",grey);num(79,77,log.plane==5?165:a.stall,snow,1,2);
   if(!log.mission){
    int w=width(airports[log.base].name);
@@ -96,6 +100,8 @@ struct Game : Sim, Model {
   V diff0=delta(target(),f.p);V dir=cam.to(diff0);
   float away=flat(diff0).len();
   bool marker=objective();
+  bool seek=marker||job().kind==FREE||job().kind==LAND||job().kind==DELIVER;
+  if(seek){
   float adj=angle(bearing(diff0)-f.yaw);
   int ax=120+int(limit(adj*56,-67.f,67.f));
   bar(ax-2,12,5,2,gold);bar(ax-1,14,3,1,gold);pixel(ax,15,gold);
@@ -118,6 +124,7 @@ struct Game : Sim, Model {
   }else{
    banner(20,adj<0?"< ЦЕЛЬ СЗАДИ":"ЦЕЛЬ СЗАДИ >",gold);
   }
+  }
   if(log.cam)return;
   shade(0,119,240,16,ink,28);
   text(4,124,"ТЯГА",grey);bar(32,125,32,5,mid);bar(32,125,int(32*f.throttle),5,f.brake?red:blue);
@@ -129,14 +136,15 @@ struct Game : Sim, Model {
    text(130,124,dh>=0?"+":"-",gold);num(137,124,mag(dh),gold);
   }else if(log.mission)ti(91,124,f.frames*TICK,gold);
   else{ text(96,124,"XP",blue);num(112,124,f.score,snow);}
-  text(168,124,"M",blue);num(219,124,int(away),snow,1,2);text(224,124,"М",grey);
+  if(seek){text(168,124,"M",blue);num(219,124,int(away),snow,1,2);text(224,124,"М",grey);}
+  else{text(164,124,"XP",blue);num(231,124,f.score,snow,1,2);}
  }
  void hud(){
   if(f.simple)return;
   bool cockpit=log.cam;
   if(cockpit)pit();
   bar(0,0,W,12,ink);
-  for(int i=-3;i<=7;i++){int x=120+9*i;bar(x,8-(mag(i)%3==0?2:0),1,3,grey);}
+  for(int i=-3;i<=3;i++){int x=120+9*i;bar(x,8-(mag(i)%3==0?2:0),1,3,grey);}
   bar(102,0,37,12,mid);num(120,2,deg(f.yaw),snow,1,1,3);
   text(5,2,job().kind==FREE?"FREE":"ЗАДАНИЕ",blue);
   if(!log.mission)text(33,2,plane().tag,grey);
@@ -160,7 +168,7 @@ struct Game : Sim, Model {
    bar(119+(i>0?4:-11),cy-1,9,3,ink);bar(120+(i>0?4:-11),cy,8,1,snow);
   }
   bar(119,cy-1,3,3,ink);pixel(120,cy,gold);
-  if(f.notice>0)banner(cockpit?88:106,f.msg,gold);
+  if(f.notice>0&&!(f.ground&&f.touch>=0))banner(cockpit?88:106,f.msg,gold);
   const char* status=nullptr;
   if(f.stall)status="СРЫВ / I ТЯГА";
   else if(f.ground&&f.touch>=0)status="ПРОБЕЛ ТОРМОЗ";
@@ -173,7 +181,7 @@ struct Game : Sim, Model {
    bar(79,18,82,11,ink);text(83,20,"ТРЮКИ",snow);num(132,20,bits(f.mask),gold);text(140,20,"/3",grey);
   }
   if(status)banner(18,status,f.stall?red:snow);
-  if(f.acro&&(ab(f.spin)+ab(f.arc)>.05f)){
+  if(f.acro&&!objective()&&job().kind!=FREE&&(ab(f.spin)+ab(f.arc)>.05f)){
    bar(88,31,64,3,ink);bar(89,32,int(62*big(ab(f.spin),ab(f.arc))/tau),1,gold);
   }
  }
@@ -215,7 +223,7 @@ struct Game : Sim, Model {
   footer(log.mission?"СЕВЕР СВЕРХУ / ПОЛЁТ НА ПАУЗЕ":"A/D ВЫБОР ВПП / ENTER В ПОЛЁТ");
  }
  void help(){
-  static constexpr const char* sections[]={"АНГАР","УПРАВЛЕНИЕ","ПИЛОТАЖ","ПОСАДКА"};
+  static constexpr const char* sections[]={"АНГАР","УПРАВЛЕНИЕ","ПИЛОТАЖ","ПОСАДКА","БОРТОВОЙ ЖУРНАЛ"};
   static constexpr const char* rows[][8]={
    {"A/D    САМОЛЁТ","W/S    ВЫБОР ЗАДАНИЯ","ENTER  СТАРТ В ВОЗДУХЕ В СВОБОДНОМ","ПРОБЕЛ СТАРТ НА ВПП В СВОБОДНОМ","N      ВЫБОР АЭРОДРОМА В СВОБОДНОМ","Q / E  ОСВЕЩЕНИЕ / ВЕТЕР 0-2","V      ЗВУК 0-4 / P ПАУЗА В ПОЛЁТЕ","РЕКОРДЫ СОХРАНЯЮТСЯ АВТОМАТИЧЕСКИ"},
    {"W/S    НОС ВВЕРХ / ВНИЗ","A/D    КРЕН ВЛЕВО / ВПРАВО","Q/E    РУЛЬ НАПРАВЛЕНИЯ","I/K    ТЯГА + / -    ПРОБЕЛ ТОРМОЗ","X      ВЫРАВНИВАНИЕ И ВЫХОД ИЗ АКРО","C / B  КАБИНА / СКРЫТЬ ПРИБОРЫ","M / N  КАРТА / СЛЕДУЮЩАЯ ВПП","AGL НАД ЗЕМЛЁЙ / MSL НАД МОРЕМ"},
@@ -223,8 +231,21 @@ struct Game : Sim, Model {
    {"СВЕРЬ КУРС НА КАРТЕ КЛАВИШЕЙ M","ПОЛОСЫ ИДУТ С СЕВЕРА НА ЮГ","ЗАЙДИ ПО ОСИ НИЖЕ 130 М НА КМ","G ПОМОЩЬ НА ФИНАЛЕ 0.65-3.6 КМ","W S A D ИЛИ X ОТКЛЮЧАЮТ ПОМОЩЬ","СНИЖЕНИЕ МЕНЬШЕ 5 М/С К КАСАНИЮ","ПОСЛЕ КАСАНИЯ ДЕРЖИ ПРОБЕЛ","ВЗЛЁТ  I ДО РАЗГОНА И ДЕРЖИ W"}
   };
   bar(0,0,W,H,ink);title(0,sections[book],"H ЗАКРЫТЬ");
-  for(int i=0;i<8;i++){if(i%2==0)bar(2,18+i*13,236,12,mid);text(6,21+i*13,rows[book][i],i==0?gold:snow);}
-  footer("A/D СТРАНИЦА");num(182,125,book+1,blue);text(189,125,"/4",snow);
+  if(book==4){
+   text(8,22,"РЕКОРД XP",grey);num(114,22,log.top,gold,1,2);
+   text(129,22,"ПОСАДКИ",grey);num(231,22,log.landings,snow,1,2);
+   text(8,38,"ФИГУРЫ",blue);text(129,38,"АЭРОДРОМЫ",blue);
+   for(int i=0;i<6;i++){
+    int y=53+i*11;
+    if(i<5){
+     bool v=log.tricks&(1u<<i);
+     text(8,y,v?"+":"-",v?gold:grey);text(20,y,moves[i],v?snow:grey);
+    }
+    bool v=log.visited&(1u<<i);
+    text(129,y,v?"+":"-",v?gold:grey);text(141,y,airports[i].name,v?snow:grey);
+   }
+  }else for(int i=0;i<8;i++){if(i%2==0)bar(2,18+i*13,236,12,mid);text(6,21+i*13,rows[book][i],i==0?gold:snow);}
+  footer("A/D СТРАНИЦА");num(182,125,book+1,blue);text(189,125,"/5",snow);
  }
  void card(){
   bool pause=page==PAUSED;

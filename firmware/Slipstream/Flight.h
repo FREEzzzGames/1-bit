@@ -84,7 +84,7 @@ struct Sim {
  }
  void add(int v){
   f.score=small(9999999,f.score+v);
-  if(U(f.score)>log.top){log.top=f.score;change(80);}
+  if(U(f.score)>log.top){log.top=f.score;change(180);}
  }
  void stunt(int i){
   if(f.stall||f.ground||page!=AIR)return;
@@ -293,7 +293,7 @@ struct Sim {
    else if(f.win&&in.hit('n')){log.mission=(log.mission+1)%tasks;log.plane=job().plane;change();setPage(HOME);}
   }else if(page==BOOK){
    if(back||in.hit('h')||enter)setPage(prev);
-   else if(side||vertical)book=(book+4+(side?side:vertical))%4;
+   else if(side||vertical)book=(book+5+(side?side:vertical))%5;
   }
  }
 };

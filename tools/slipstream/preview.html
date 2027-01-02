@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#081426">
+<title>SLIPSTREAM · FREEzzz / Cardputer ADV</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;background:#07101b;color:#f4f4e9;font:600 14px/1.1 'Courier New',monospace}
+body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 25%,#152e40,transparent 65%),#070f19;overscroll-behavior:none}
+main{width:min(96vw,870px,calc((100dvh - 216px)*1.78));padding:10px 0}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin-bottom:13px;font-size:12px;letter-spacing:.08em;color:#a6bbc9}
+header strong{display:flex;gap:8px;align-items:center;color:#fff4df;font:bold italic 21px Arial,sans-serif;letter-spacing:-.03em}
+header strong:before{content:"";width:31px;height:15px;display:inline-block;background:repeating-linear-gradient(90deg,#ff7238 0 7px,transparent 7px 10px);transform:skew(-27deg);margin:0 3px}
+#display{position:relative;grid-area:view;align-self:center;line-height:0;box-shadow:0 15px 40px #0006;isolation:isolate}
+canvas{width:100%;image-rendering:pixelated;display:block;touch-action:none;aspect-ratio:16/9}
+#deck{display:grid;grid-template-areas:'view view view' 'left center right';grid-template-columns:1fr 1.4fr 1fr;gap:14px 12px;align-items:stretch}
+.panel{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(39px,1fr)}
+#left{grid-area:left}#middle{grid-area:center}#right{grid-area:right}
+#middle.keys{grid-template-columns:repeat(3,minmax(0,1fr))}#middle button:only-child{grid-column:1/-1}
+button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;cursor:pointer;min-width:0;margin:0;padding:4px 1px;border-radius:6px;border:1px solid #2f4457;border-bottom:3px solid #283749;background:#162637;color:#f4f6e8;text-transform:uppercase;touch-action:none;font:inherit;font-size:clamp(10px,1.52vw,13px)}
+button small{font-size:10px;color:#90b3c4;line-height:1}
+button.em{color:#111b23;background:#ff803c;border-color:#ffaa59;border-bottom-color:#be4d21}
+button.em small{color:#5d290c}
+button.alt{color:#6af4e9;background:#12353f;border-color:#225660}
+button.wide{grid-column:span 2}
+button.pressed,button:active{background:#96fbeb;border-color:#73b6bb;color:#0a1a1b;transform:translateY(2px)}
+button.pressed small{color:#275054}
+footer{margin-top:13px;font-size:11px;color:#91acbd;min-height:15px}
+#status{color:#58eadb}#full{color:#bdd7df;cursor:pointer;touch-action:manipulation}
+@media (orientation:portrait){
+main{width:min(96vw,780px)}
+#deck{grid-template-areas:'view view' 'left right' 'center center';grid-template-columns:1fr 1fr;gap:13px 10px}
+.panel{grid-auto-rows:clamp(42px,7.15dvh,69px)}
+#middle,#middle.keys{grid-template-columns:repeat(3,1fr)}
+button{font-size:clamp(10px,2.9vw,15px)}button small{font-size:10px}
+header{font-size:10px}header strong{font-size:17px}
+}
+@media (orientation:landscape) and (max-height:640px){
+body{min-height:100dvh}
+main{width:100%;padding:4px max(5px,env(safe-area-inset-left))}
+header,footer{display:none}
+#deck{grid-template-areas:'left view right' 'center center center';grid-template-columns:1fr min(65vw,calc((100dvh - 72px)*1.7778)) 1fr;gap:7px}
+.panel{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(40px,1fr);gap:4px}
+#middle,#middle.keys{display:flex;gap:5px}
+#middle button{flex:1;min-height:49px}
+button{font-size:clamp(9px,1.45vw,13px)}button small{font-size:9px}
+}
+@media (max-width:680px) and (orientation:landscape){#left,#right{grid-template-columns:1fr}#left button,#right button{grid-column:span 1}}
+@media (max-height:345px) and (orientation:landscape){button small{display:none}#middle button{min-height:35px}.panel{grid-auto-rows:minmax(31px,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>SLIPSTREAM</strong><span>FREEzzz / CARDPUTER ADV</span></header>
+<div id="deck">
+<div id="display"><canvas width="240" height="135" aria-label="Экран авиасимулятора"></canvas></div>
+<div class="panel" id="left"></div><div class="panel" id="middle"></div><div class="panel" id="right"></div>
+</div>
+<footer><span id="status">✦ Офлайн</span><span id="full" role="button" tabindex="0">⛶ На весь экран</span></footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const wasm=Uint8Array.from(atob('DATAWASM'),c=>c.charCodeAt(0));
+const sim=new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports;
+sim.__wasm_call_ctors();
+const screenEl=document.querySelector('canvas'), ctx=screenEl.getContext('2d',{alpha:false});
+const rgba=ctx.createImageData(240,135),bytes=new Uint8Array(sim.memory.buffer,sim.slot(),sim.bytes());
+const slotName='freezzz-slipstream-log-v1',statusEl=byId('status');
+try{const old=localStorage.getItem(slotName);if(old&&atob(old).length===bytes.length){bytes.set(Uint8Array.from(atob(old),s=>s.charCodeAt(0)));if(sim.restore()) statusEl.textContent='✦ Журнал загружен'}}catch(e){statusEl.textContent='Сохранение недоступно'}
+function save(force=0){if(sim.persist(force)){try{localStorage.setItem(slotName,btoa(String.fromCharCode(...bytes)));statusEl.textContent='✦ Журнал сохранён'}catch(e){statusEl.textContent='Сохранение недоступно'}}}
+let ac,time=0;
+function enableSound(){
+ if(!window.AudioContext)return;
+ if(!ac){try{ac=new AudioContext({latencyHint:'interactive'})}catch(e){return}}
+ if(ac.state==='suspended')ac.resume().catch(()=>{});
+}
+function audio(){
+ if(!ac||ac.state!=='running')return;
+ while(time<ac.currentTime+.07){
+  const buf=ac.createBuffer(1,800,16000),samples=new Int16Array(sim.memory.buffer,sim.sound(),800);
+  const a=buf.getChannelData(0),scale=sim.volume()*.22/32768;
+  for(let i=0;i<800;i++)a[i]=samples[i]*scale;
+  const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);
+  time=Math.max(time,ac.currentTime+.005);src.start(time);time+=.05;
+ }
+}
+let held=0,tap=0,mode='',dirty=true;const presses=new Map();
+const code=k=>k==='enter'?10:k==='space'?32:k==='back'?8:k.charCodeAt(0);
+function paintButton(k,on){for(const b of document.querySelectorAll('button[data-k="'+k+'"]'))b.classList.toggle('pressed',on)}
+function press(id,k){
+ if(!k||presses.has(id))return;enableSound();
+ const mask=sim.key(code(k));if(!(held&mask))tap|=mask;
+ held|=mask;presses.set(id,k);paintButton(k,true);
+}
+function release(id){
+ const k=presses.get(id);if(!k)return;presses.delete(id);
+ if(![...presses.values()].includes(k)){held&=~sim.key(code(k));paintButton(k,false)}
+}
+function clearKeys(){for(const id of presses.keys())release(id);held=0;tap=0}
+function fill(id,buttons){
+ const el=byId(id);el.replaceChildren();el.classList.toggle('keys',buttons.length>4);
+ for(const row of buttons){
+  const [k,label,cls='']=row.split('|'),b=document.createElement('button');b.dataset.k=k;b.className=cls;
+  b.textContent=label;const small=document.createElement('small');small.textContent=k==='space'?'SPACE':k==='back'?'ESC':k.toUpperCase();b.append(small);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,k)});
+  b.addEventListener('lostpointercapture',e=>release(e.pointerId));
+  b.addEventListener('click',e=>{if(e.detail===0){press('accessible',k);release('accessible')}});
+  el.append(b);
+ }
+}
+function controls(){
+ let p=sim.screen(),state=[p,sim.task(),sim.result(),sim.mode(),sim.camera(),sim.planesel()].join('/');
+ if(state===mode)return;mode=state;
+ // Keep held flight controls pressed when changing camera or aerobatic mode.
+ if(p!==1)clearKeys();
+ let left=[],mid=[],right=[];
+ if(p===0){
+  left=['a|‹ Борт','d|Борт ›','w|‹ Задача|alt','s|Задача ›|alt'];
+  right=['enter|Вылет|em wide',sim.task()?'h|Справка|wide':'space|С полосы|wide'];
+  mid=sim.task()?['q|Свет','e|Ветер','v|Звук']:['q|Свет','e|Ветер','n|Аэродром','h|Справка','v|Звук'];
+ }else if(p===1){
+  left=['w|↑ Нос|wide alt','a|Крен ‹','d|Крен ›','s|↓ Нос|wide alt'];
+  right=['i|Газ +|em','k|Газ −','q|Руль ‹','e|Руль ›','space|Тормоз|wide'];
+  mid=[sim.task()===9?'o|Снимок|em':sim.planesel()>2?'f|'+(sim.mode()?'Ассист':'Акро')+'|alt':'g|Заход|alt','x|Горизонт','c|'+(sim.camera()?'Снаружи':'Кабина'),'m|Карта',sim.task()===9?'g|Заход':sim.planesel()>2?'t|Дым':'b|Приборы','p|Пауза'];
+ }else if(p===2||p===4){
+  const what=p===4?'Лист':'ВПП';
+  left=p===2&&sim.task()?['h|Справка|wide']:['a|‹ '+what,'d|'+what+' ›'];
+  right=['enter|Назад|em wide'];mid=p===2&&!sim.task()?['v|Звук','h|Справка']:['v|Звук'];
+ }else if(p===3){
+  left=['r|Заново|wide','z|Ангар|wide'];right=['enter|Продолжить|em wide','h|Справка|wide'];mid=['v|Громкость'];
+ }else{
+  left=['z|Ангар|wide'];right=['enter|Повтор|em wide'];mid=[sim.result()?'n|Дальше|alt':'h|Справка','v|Звук'];
+ }
+ fill('left',left);fill('middle',mid);fill('right',right);
+}
+const translate=e=>({Enter:'enter',Space:'space',Escape:'back',Backspace:'back',ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'})[e.code]||(/^Key[A-Z]$/.test(e.code)?e.code[3].toLowerCase():null);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=translate(e);if(k){e.preventDefault();if(!e.repeat)press(e.code,k)}});
+addEventListener('keyup',e=>release(e.code));
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>release(e.pointerId));
+addEventListener('contextmenu',e=>e.preventDefault());
+function pause(){clearKeys();if(sim.screen()===1)sim.step(0,sim.key(112));dirty=true;save(1);if(ac)ac.suspend().catch(()=>{})}
+addEventListener('blur',pause);addEventListener('pagehide',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+byId('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){statusEl.textContent='Поверни телефон горизонтально'}};
+document.addEventListener('fullscreenchange',()=>byId('full').textContent=document.fullscreenElement?'⛶ Свернуть':'⛶ На весь экран');
+let then=performance.now(),carry=0;
+function run(now){
+ carry+=Math.min(175,now-then);then=now;
+ while(carry>=25){
+  dirty=dirty||!!tap||sim.screen()<=1;
+  sim.step(held|tap,tap);tap=0;carry-=25;save();
+ }
+ if(dirty){
+  const rgb=new Uint16Array(sim.memory.buffer,sim.draw(),240*135),d=rgba.data;
+  for(let i=0,o=0;i<rgb.length;i++){const c=rgb[i];d[o++]=(c>>8)&248;d[o++]=(c>>3)&252;d[o++]=(c<<3)&248;d[o++]=255}
+  ctx.putImageData(rgba,0,0);controls();dirty=false;
+ }
+ audio();requestAnimationFrame(run)
+}
+requestAnimationFrame(run);
+</script>
+</body></html>
