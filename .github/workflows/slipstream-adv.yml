@@ -1,0 +1,66 @@
+name: SLIPSTREAM - Cardputer ADV
+on:
+  push:
+    branches: [build/slipstream-cardputer-adv]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Simulate 12 flights, test airframes, map seam, records and random viewpoints
+        run: |
+          python3 tools/slipstream/world.py
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Ifirmware/Slipstream tools/slipstream/test.cpp -o /tmp/slipstream
+          /tmp/slipstream
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install Cardputer board and libraries
+        run: |
+          set -euo pipefail
+          index=https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          arduino-cli core update-index --additional-urls "$index"
+          arduino-cli core install m5stack:esp32@3.3.10 --additional-urls "$index"
+          arduino-cli lib install M5Cardputer@1.1.1 M5Unified@0.3.1 M5GFX@0.3.1
+      - name: Compile Cardputer ADV and validate the application image
+        run: |
+          set -euo pipefail
+          arduino-cli compile --fqbn "m5stack:esp32:m5stack_cardputer:FlashSize=8M,PartitionScheme=default_8MB" --output-dir build/esp32 firmware/Slipstream
+          cp build/esp32/Slipstream.ino.bin FREEzzz-SLIPSTREAM-ADV.bin
+          python3 tools/slipstream/verify.py FREEzzz-SLIPSTREAM-ADV.bin
+      - uses: actions/upload-artifact@v6
+        with:
+          name: FREEzzz-SLIPSTREAM-ADV
+          path: FREEzzz-SLIPSTREAM-ADV.bin
+          retention-days: 60
+          if-no-files-found: error
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile the same simulation and screen renderer to WebAssembly
+        run: |
+          set -euo pipefail
+          python3 tools/slipstream/world.py
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          if ! command -v wasm-ld >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y lld
+          fi
+          clang++ -std=c++17 -O3 --target=wasm32 -nostdlib -ffreestanding -fno-exceptions -fno-rtti -fno-builtin \
+            -Ifirmware/Slipstream -Wl,--no-entry,--export-memory,--export-all,--strip-all \
+            tools/slipstream/web.cpp -o slipstream.wasm
+          node -e "const g=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync('slipstream.wasm'))).exports;g.__wasm_call_ctors();g.draw();g.step(0,g.key(10));g.step(0,g.key(102));g.draw();if(g.screen()!=1||!g.mode())throw Error('preview')"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Slipstream-WebEngine
+          path: slipstream.wasm
+          retention-days: 30
+          if-no-files-found: error
